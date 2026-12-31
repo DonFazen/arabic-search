@@ -18,6 +18,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Fixed
 - `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
 - `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
+- A hamza after `ى`/`ی`/`ي` is no longer treated as final when the next letter is one the letter map folds (`ک`, `ہ`, `ھ`, `ٱ`-`ٳ`, `پ`, `چ`, `ڤ`, `ۀ`, `ە`): `شىءک` now normalizes like `شيءك` instead of dropping the hamza (#52).
 
 ## 0.6.0 (2026-12-29)
 
