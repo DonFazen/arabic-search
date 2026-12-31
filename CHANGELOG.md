@@ -13,11 +13,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
 - Plurals add-on: dual forms for `غرفة`, `شقة`, `سنة`, `شهر`, `يوم`, `ساعة`, `محل`, `دور`, `باب` and `سيارة` now find their singular and vice versa (#39).
 - `scripts/test.py`: run every test on Windows without bash, Git Bash or WSL (#3, #8, thanks @haosonqw1322-arch).
-- Question words `أين`, `كيف`, `لماذا`, `ليه`, `ازاي` and `امتى`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
+- Question words `أين`, `كيف`, `لماذا`, `ليه` and `ازاي`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
 
 ### Fixed
 - `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
 - `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
+- `إيه` and `امتى` are not stopwords: they normalize to `ايه` and `امتي`, the same words as `آية` and `أمتي`, so searching `آية الكرسي` no longer drops its first word and `امتى` still finds `أمتي` (#53).
 
 ## 0.6.0 (2026-12-29)
 

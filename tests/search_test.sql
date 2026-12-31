@@ -141,5 +141,11 @@ INSERT INTO places VALUES (23, 'مطعم سمك');
 SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{23}');
 SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{23}');
 
+-- إيه and امتى are not stopwords: they normalize to the same words as آية and أمتي.
+INSERT INTO places VALUES (24, 'آية الكرسي'), (25, 'أمتي');
+SELECT pg_temp.expect('آية الكرسي keeps its first word', arabic_tsquery('آية الكرسي'), '{24}');
+SELECT pg_temp.expect('إيه searches like آية', arabic_tsquery('إيه الكرسي'), '{24}');
+SELECT pg_temp.expect('امتى searches like أمتي', arabic_tsquery('امتى'), '{25}');
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

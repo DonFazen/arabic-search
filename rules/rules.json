@@ -331,10 +331,9 @@
     "كيف",
     "لماذا",
     "ليه",
-    "ازاي",
-    "امتى"
+    "ازاي"
   ],
-  "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali.",
+  "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali. إيه and امتى are left out for the same reason: they normalize to ايه and امتي, the same words as آية and أمتي.",
   "context": [
     {
       "pattern": "[\\u0626\\u0621](?=\\u0648)",
