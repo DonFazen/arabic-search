@@ -21,6 +21,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
 - Isolated tashkeel forms from PDFs, such as `U+FC60` (shadda with fatha), no longer split a word in two, so `محمد` finds a `محمد` that has one inside it (#61).
 - `إيه` and `امتى` are not stopwords: they normalize to `ايه` and `امتي`, the same words as `آية` and `أمتي`, so searching `آية الكرسي` no longer drops its first word and `امتى` still finds `أمتي` (#53).
+- Search-as-you-type now finds `سيارات` from `سيار` and `فواتير` from `فوات` (#43). It tries dropping the first letter only if at least three Arabic letters remain, so `سعر` does not match `عرض`. Only the query changes; no additional index rebuild is needed.
 
 ## 0.6.0 (2026-12-29)
 
