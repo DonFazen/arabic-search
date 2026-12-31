@@ -60,6 +60,9 @@ SELECT pg_temp.expect('prefix: English', arabic_prefix_tsquery('ipho'), '{5}');
 
 DO $$ BEGIN
   IF arabic_tsquery('في من') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-stopwords query should be NULL'; END IF;
+  IF arabic_tsquery('"') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-quote query should be NULL'; END IF;
+  IF arabic_tsquery('""') IS NOT NULL THEN RAISE EXCEPTION 'FAIL quotes-only query should be NULL'; END IF;
+  IF arabic_tsquery('-') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-minus query should be NULL'; END IF;
   IF arabic_prefix_tsquery('في') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-stopwords prefix query should be NULL'; END IF;
   IF arabic_normalize(NULL) IS NOT NULL THEN RAISE EXCEPTION 'FAIL NULL in should give NULL out'; END IF;
   RAISE NOTICE 'ok  NULL handling';
