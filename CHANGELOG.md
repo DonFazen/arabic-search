@@ -14,12 +14,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
 - Plurals add-on: dual forms for `غرفة`, `شقة`, `سنة`, `شهر`, `يوم`, `ساعة`, `محل`, `دور`, `باب` and `سيارة` now find their singular and vice versa (#39).
 - `scripts/test.py`: run every test on Windows without bash, Git Bash or WSL (#3, #8, thanks @haosonqw1322-arch).
-- Question words `أين`, `كيف`, `لماذا`, `ليه`, `ازاي` and `امتى`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
+- Question words `أين`, `كيف`, `لماذا`, `ليه` and `ازاي`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
 
 ### Fixed
 - `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
 - `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
 - Isolated tashkeel forms from PDFs, such as `U+FC60` (shadda with fatha), no longer split a word in two, so `محمد` finds a `محمد` that has one inside it (#61).
+- `إيه` and `امتى` are not stopwords: they normalize to `ايه` and `امتي`, the same words as `آية` and `أمتي`, so searching `آية الكرسي` no longer drops its first word and `امتى` still finds `أمتي` (#53).
 - A hamza after `ى`/`ی`/`ي` is no longer treated as final when the next letter is one the letter map folds (`ک`, `ہ`, `ھ`, `ٱ`-`ٳ`, `پ`, `چ`, `ڤ`, `ۀ`, `ە`): `شىءک` now normalizes like `شيءك` instead of dropping the hamza (#52).
 - Search-as-you-type now finds `سيارات` from `سيار` and `فواتير` from `فوات` (#43). It tries dropping the first letter only if at least three Arabic letters remain, so `سعر` does not match `عرض`. Only the query changes; no additional index rebuild is needed.
 

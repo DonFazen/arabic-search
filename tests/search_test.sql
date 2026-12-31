@@ -150,6 +150,11 @@ INSERT INTO places VALUES (24, U&'\0645\0639\0631\0636 \0633\064A\0651\0627\0631
 SELECT pg_temp.expect('isolated shadda in the data', arabic_tsquery('معرض محمد'), '{24}');
 SELECT pg_temp.expect('isolated shadda in the query', arabic_tsquery(U&'\0645\0639\0631\0636 \0645\062D\0645\FC60\062F'), '{24}');
 
+-- إيه and امتى are not stopwords: they normalize to the same words as آية and أمتي.
+INSERT INTO places VALUES (25, 'آية الكرسي'), (26, 'أمتي');
+SELECT pg_temp.expect('آية الكرسي keeps its first word', arabic_tsquery('آية الكرسي'), '{25}');
+SELECT pg_temp.expect('إيه searches like آية', arabic_tsquery('إيه الكرسي'), '{25}');
+SELECT pg_temp.expect('امتى searches like أمتي', arabic_tsquery('امتى'), '{26}');
 INSERT INTO places VALUES
   (100, 'فندق النيل'),
   (101, 'نديم'),
