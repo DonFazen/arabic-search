@@ -248,7 +248,14 @@ AS $fn$
                  || ':* | '
                  || pg_catalog.quote_literal(
                       CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare ELSE w END)
-                 || ':*)',
+                 || ':*'
+                 || CASE WHEN bare = w
+                           AND w ~ {sql_u('^[فبوكس][ء-ي]{3,}$')}
+                           AND pg_catalog.to_tsvector(config, {sql_u('السياره')})
+                               <> pg_catalog.to_tsvector('pg_catalog.simple', {sql_u('السياره')})
+                         THEN ' | ' || pg_catalog.quote_literal(pg_catalog.substr(w, 2)) || ':*'
+                         ELSE '' END
+                 || ')',
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,

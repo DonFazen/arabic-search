@@ -146,5 +146,41 @@ INSERT INTO places VALUES (24, U&'\0645\0639\0631\0636 \0633\064A\0651\0627\0631
 SELECT pg_temp.expect('isolated shadda in the data', arabic_tsquery('معرض محمد'), '{24}');
 SELECT pg_temp.expect('isolated shadda in the query', arabic_tsquery(U&'\0645\0639\0631\0636 \0645\062D\0645\FC60\062F'), '{24}');
 
+INSERT INTO places VALUES
+  (100, 'فندق النيل'),
+  (101, 'نديم'),
+  (102, 'سيارات'),
+  (103, 'فواتير'),
+  (104, 'سعر'),
+  (105, 'عربية'),
+  (106, 'عرض'),
+  (107, 'فواتير النيل');
+
+SELECT pg_temp.expect('prefix: cars before the last letters', arabic_prefix_tsquery('سيار'), '{24,102}');
+SELECT pg_temp.expect('prefix: invoices before the last letters', arabic_prefix_tsquery('فوات'), '{103,107}');
+SELECT pg_temp.expect('prefix: added alternatives stay in the word group', arabic_prefix_tsquery('فوات النيل'), '{107}');
+SELECT pg_temp.expect('prefix: price keeps the first letter', arabic_prefix_tsquery('سعر'), '{104}');
+SELECT pg_temp.expect('prefix: short hotel fragment keeps only the existing article match', arabic_prefix_tsquery('فند'), '{18}');
+SELECT pg_temp.expect('prefix: complete hotel word still matches', arabic_prefix_tsquery('فندق'), '{18,100}');
+DO $$ BEGIN
+  IF arabic_tsvector('نديم') @@ arabic_prefix_tsquery('فن') THEN
+    RAISE EXCEPTION 'FAIL prefix: two letters must not be stripped';
+  END IF;
+  IF arabic_tsvector('الد') @@ arabic_prefix_tsquery('بال') OR
+     arabic_tsvector('الد') @@ arabic_prefix_tsquery('وال') OR
+     NOT (arabic_tsvector('بال') @@ arabic_prefix_tsquery('بال')) OR
+     NOT (arabic_tsvector('والد') @@ arabic_prefix_tsquery('وال')) THEN
+    RAISE EXCEPTION 'FAIL prefix: article handling must stay unchanged';
+  END IF;
+  IF arabic_tsvector('واتير', 'simple') @@ arabic_prefix_tsquery('فوات', 'simple') THEN
+    RAISE EXCEPTION 'FAIL prefix: simple config must not strip the first letter';
+  END IF;
+  IF NOT (arabic_tsvector('فواتير', 'simple') @@ arabic_prefix_tsquery('فوات', 'simple')) OR
+     NOT (arabic_tsvector('فندق', 'simple') @@ arabic_prefix_tsquery('فند', 'simple')) THEN
+    RAISE EXCEPTION 'FAIL prefix: simple config must preserve the literal prefix';
+  END IF;
+  RAISE NOTICE 'ok  prefix: simple config keeps the first letter';
+END $$;
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

@@ -148,7 +148,14 @@ AS $fn$
                  || ':* | '
                  || pg_catalog.quote_literal(
                       CASE WHEN bare ~ U&'\005E\005B\0621\002D\064A\005D\007B3\007D' THEN U&'\0627\0644' || bare ELSE w END)
-                 || ':*)',
+                 || ':*'
+                 || CASE WHEN bare = w
+                           AND w ~ U&'\005E\005B\0641\0628\0648\0643\0633\005D\005B\0621\002D\064A\005D\007B3\002C\007D\0024'
+                           AND pg_catalog.to_tsvector(config, U&'\0627\0644\0633\064A\0627\0631\0647')
+                               <> pg_catalog.to_tsvector('pg_catalog.simple', U&'\0627\0644\0633\064A\0627\0631\0647')
+                         THEN ' | ' || pg_catalog.quote_literal(pg_catalog.substr(w, 2)) || ':*'
+                         ELSE '' END
+                 || ')',
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,
