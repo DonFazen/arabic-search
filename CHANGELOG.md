@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+- `arabic_tsquery` now returns `NULL` when only a quote or a minus has been typed (`"`, `""`, `-`), instead of an empty query with a Postgres notice (#14).
+
 ## 0.6.0 (2026-12-29)
 
 ### Upgrading
