@@ -107,6 +107,31 @@
       "Allah ligature"
     ],
     [
+      "م\ufe76درسة",
+      "مدرسه",
+      "isolated fatha from a PDF does not split the word"
+    ],
+    [
+      "محم\ufc60د",
+      "محمد",
+      "isolated shadda with fatha from a PDF does not split the word"
+    ],
+    [
+      "مح\ufc5e\ufc5f\ufc60\ufc61\ufc62\ufc63\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7eمد",
+      "محمد",
+      "every isolated tashkeel form is removed"
+    ],
+    [
+      "م\ufe77درسة",
+      "مدرسه",
+      "medial fatha is removed"
+    ],
+    [
+      "محمد \ufe76 علي",
+      "محمد علي",
+      "an isolated mark between two words keeps them apart"
+    ],
+    [
       "٠١٢٣٤٥٦٧٨٩",
       "0123456789",
       "Arabic-Indic digits"

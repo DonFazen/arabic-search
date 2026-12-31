@@ -86,6 +86,7 @@ GitHub runs the same tests on PostgreSQL 13, 14, 15, 16, 17, 18 and 19 for every
 1. Edit `rules/rules.json`:
    - `map`: one character becomes another (for example `ى` becomes `ي`). Code points are written in hex.
    - `tashkeel`, `tatweel`, `delete`: ranges of characters that are removed.
+   - `isolated_tashkeel`: tashkeel written as a separate presentation-form character. Removed before NFKC, which would add a space.
    - `context`: rules that depend on the next character, as regular expressions. Use only syntax that PostgreSQL, JavaScript and Python all understand (character classes, `(?=...)`, `$`), and write Arabic letters as `\uXXXX`.
    - `stopwords`: words a search query ignores. Write them as people type them; the generator normalizes them.
 2. Run `python3 scripts/generate.py`.

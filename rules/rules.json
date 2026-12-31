@@ -226,6 +226,45 @@
       "08FF"
     ]
   ],
+  "isolated_tashkeel": [
+    [
+      "FC5E",
+      "FC63"
+    ],
+    [
+      "FE70",
+      "FE70"
+    ],
+    [
+      "FE72",
+      "FE72"
+    ],
+    [
+      "FE74",
+      "FE74"
+    ],
+    [
+      "FE76",
+      "FE76"
+    ],
+    [
+      "FE78",
+      "FE78"
+    ],
+    [
+      "FE7A",
+      "FE7A"
+    ],
+    [
+      "FE7C",
+      "FE7C"
+    ],
+    [
+      "FE7E",
+      "FE7E"
+    ]
+  ],
+  "_isolated_tashkeel_note": "Isolated presentation forms of tashkeel, which text copied from PDFs can contain. NFKC turns each one into a space plus the mark, which would split the word, so normalization deletes them before NFKC.",
   "tatweel": [
     [
       "0640",
