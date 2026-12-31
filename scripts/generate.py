@@ -44,12 +44,15 @@ def unu(text: str) -> str:
 
 CONTEXT = [(unu(r["pattern"]), unu(r["replace"])) for r in RULES.get("context", [])]
 DELETE = STRIP + expand(RULES["delete"])
+# Deleted before NFKC, which would turn each of these into a space plus a mark.
+DELETE_BEFORE_NFKC = expand(RULES["isolated_tashkeel"])
 assert not set(MAP) & set(DELETE), "a character is both mapped and deleted"
 
 
 def py_normalize(text: str) -> str:
     """Reference implementation used only to normalize the stopword list."""
-    s = unicodedata.normalize("NFKC", text)
+    before = set(DELETE_BEFORE_NFKC)
+    s = unicodedata.normalize("NFKC", "".join(c for c in text if c not in before))
     dele = set(DELETE)
     s = "".join(c for c in s if c not in dele)
     for pat, rep in CONTEXT:
@@ -83,10 +86,12 @@ def sql_u(s: str) -> str:
 map_from = "".join(MAP.keys())
 map_to = "".join(MAP.values())
 sql_delete = sql_u("".join(DELETE))
+sql_delete_before = sql_u("".join(DELETE_BEFORE_NFKC))
 sql_from = sql_u(map_from)
 sql_to = sql_u(map_to)
 
-inner = "pg_catalog.translate(pg_catalog.normalize(input, 'NFKC'), " + sql_delete + ", '')"
+inner = "pg_catalog.translate(input, " + sql_delete_before + ", '')"
+inner = "pg_catalog.translate(pg_catalog.normalize(" + inner + ", 'NFKC'), " + sql_delete + ", '')"
 for pat, rep in CONTEXT:
     inner = "pg_catalog.regexp_replace(" + inner + ", " + sql_u(pat) + ", " + sql_u(rep) + ", 'g')"
 sql_core = inner
@@ -411,6 +416,7 @@ ts = [
     f'export const RULES_VERSION = "{VERSION}";',
     f"export const MAP_FROM = {js_str(map_from)};",
     f"export const MAP_TO = {js_str(map_to)};",
+    f"export const DELETE_BEFORE_NFKC = {js_str(''.join(DELETE_BEFORE_NFKC))};",
     f"export const DELETE_CHARS = {js_str(''.join(DELETE))};",
     f"export const STRIP_CHARS = {js_str(''.join(STRIP))};",
     f"export const STOPWORD_EDGE_PUNCTUATION = {js_str(STOPWORD_EDGE_PUNCTUATION)};",
@@ -431,6 +437,7 @@ py = [
     f'RULES_VERSION = "{VERSION}"',
     f"MAP_FROM = {py_str(map_from)}",
     f"MAP_TO = {py_str(map_to)}",
+    f"DELETE_BEFORE_NFKC = {py_str(''.join(DELETE_BEFORE_NFKC))}",
     f"DELETE_CHARS = {py_str(''.join(DELETE))}",
     f"STRIP_CHARS = {py_str(''.join(STRIP))}",
     f"STOPWORD_EDGE_PUNCTUATION = {py_str(STOPWORD_EDGE_PUNCTUATION)}",
