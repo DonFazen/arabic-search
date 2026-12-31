@@ -292,6 +292,71 @@
       "final hamza after alef maqsura"
     ],
     [
+      "شىءک",
+      "شيءك",
+      "hamza before Farsi keheh is not final, like before Arabic kaf"
+    ],
+    [
+      "شیءک",
+      "شيءك",
+      "Farsi yeh before hamza, then Farsi keheh: hamza is not final"
+    ],
+    [
+      "شىءڪ",
+      "شيءك",
+      "hamza before swash kaf is not final"
+    ],
+    [
+      "شىءٱ",
+      "شيءا",
+      "hamza before alef wasla is not final"
+    ],
+    [
+      "شىءٲ",
+      "شيءا",
+      "hamza before alef with wavy hamza above is not final"
+    ],
+    [
+      "شىءٳ",
+      "شيءا",
+      "hamza before alef with wavy hamza below is not final"
+    ],
+    [
+      "شىءپ",
+      "شيءب",
+      "hamza before pe is not final"
+    ],
+    [
+      "شىءچ",
+      "شيءج",
+      "hamza before che is not final"
+    ],
+    [
+      "شىءڤ",
+      "شيءف",
+      "hamza before ve is not final"
+    ],
+    [
+      "شىءھ",
+      "شيءه",
+      "hamza before Urdu heh doachashmee is not final"
+    ],
+    [
+      "شىءۀ",
+      "شيءه",
+      "hamza before heh with yeh above is not final"
+    ],
+    [
+      "شىءہ",
+      "شيءه",
+      "hamza before Urdu heh is not final, like before Arabic hah"
+    ],
+    [
+      "شىءە",
+      "شيءه",
+      "hamza before ae is not final"
+    ],
+    [
       "شيءٌ",
       "شي",
       "final hamza with tanween"

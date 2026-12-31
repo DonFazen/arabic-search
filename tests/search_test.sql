@@ -136,6 +136,10 @@ INSERT INTO places VALUES
 SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
 SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
 
+-- A hamza before a folded letter is not final: شىءک and شىءہ normalize like شيءك and شيءه.
+INSERT INTO places VALUES (27, 'شيءک'), (28, 'شيءہ');
+SELECT pg_temp.expect('hamza before Farsi keheh and Urdu heh is not final', arabic_tsquery('شيءك'), '{27,28}');
+
 -- Question words are skipped like the other stopwords.
 INSERT INTO places VALUES (23, 'مطعم سمك');
 SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{23}');
