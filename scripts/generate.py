@@ -165,7 +165,8 @@ $fn$;
 
 -- 5. arabic_tsquery(text [, config]): turns what a user typed into a query.
 --    Supports web-search syntax: "exact phrase", or, -exclude.
---    Preserve words inside quotes. Return NULL if only unquoted stopwords remain.
+--    Preserve words inside quotes. Return NULL if only unquoted stopwords
+--    or punctuation (a lone quote or minus while typing) remain.
 --    A word also finds itself with "al" in front, and the other way round.
 CREATE OR REPLACE FUNCTION arabic_tsquery(query text, config regconfig DEFAULT 'pg_catalog.arabic')
 RETURNS tsquery
@@ -184,9 +185,10 @@ AS $fn$
   ), typed AS (
     SELECT pg_catalog.string_agg(w, ' ' ORDER BY n) AS txt
     FROM tokens
-    WHERE coalesce(earlier_quotes, 0) % 2 = 1
+    WHERE pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION + '"-')}) <> ''
+      AND (coalesce(earlier_quotes, 0) % 2 = 1
        OR pg_catalog.strpos(w, '"') > 0
-       OR NOT (pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION)}) = ANY ({sql_stop}))
+       OR NOT (pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION)}) = ANY ({sql_stop})))
   ), base AS (
     SELECT txt, pg_catalog.websearch_to_tsquery(config, txt) AS q FROM typed
   ),
