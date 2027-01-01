@@ -390,6 +390,21 @@
       "رئيس",
       "رييس",
       "yeh with hamza before yeh"
+    ],
+    [
+      "عبدالرحمن",
+      "عبد الرحمن",
+      "joined name splits after عبد before ال, so it finds عبد الرحمن"
+    ],
+    [
+      "عبدالله",
+      "عبد الله",
+      "joined name splits after عبد before ال, so it finds عبد الله"
+    ],
+    [
+      "معبد الشمس",
+      "معبد الشمس",
+      "split, never join: a temple stays two words"
     ]
   ],
   "strip_tashkeel": [

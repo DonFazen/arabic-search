@@ -22,6 +22,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Question words `أين`, `كيف`, `لماذا`, `ليه` and `ازاي`, and the `بتوع`, `بتاعي`, `بتاعك` and `بتاعنا` forms of `بتاع`, are now skipped like the other stopwords, so `أين مطعم سمك` and `ازاي مطعم سمك` both find `مطعم سمك` (#53).
 
 ### Fixed
+- Names written joined or split now find each other: `عبدالرحمن` finds `عبد الرحمن` and `عبد الله` finds `عبدالله` (#69). If your text has names like these, rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`) and refresh a column that stores their result; JavaScript and Python: normalize saved text again.
 - Curly single quotes (`‘` and `’`, as phones type) now normalize to a plain apostrophe, so `Levi’s` matches `Levi's` (#68).
 - `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` join a letter with a hamza mark stored after it (Unicode NFC) before removing the marks, so `آمال أحمد` saved that way, as some file names from a Mac and some copied text are, keeps its `آ` and `أ` (#54).
 - `شىء`, `سىء` and `شیء` now normalize like `شيء` and `سيء`, so `شيء` finds `أي شىء` and `سيء` finds `عمل سىء` (#52).
