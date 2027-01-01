@@ -6,6 +6,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Fixed
 - `arabic_tsquery` now returns `NULL` when only a quote or a minus has been typed (`"`, `""`, `-`), instead of an empty query with a Postgres notice (#14).
+- `arabic_tsquery` and `arabic_plural_tsquery` now also return `NULL` when only other punctuation has been typed (such as `/` or `- . / !`), instead of an empty query.
 
 ### Upgrading
 - Run `sql/arabic_search.sql` again. If your text has `چ`, rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for words with this letter miss rows. If your text doesn't have `چ`, there is nothing to rebuild for this change.

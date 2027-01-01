@@ -268,7 +268,7 @@ INSERT INTO arabic_search_plurals VALUES ('دكان', 'دكاكين');
 | `arabic_strip_tashkeel(text)` | text with only harakat and tatweel removed; letters untouched |
 | `arabic_search_terms(text)` | normalized query words without stopwords |
 | `arabic_tsvector(text, config = 'arabic')` | what you index |
-| `arabic_tsquery(text, config = 'arabic')` | a query from what the user typed; `NULL` if only unquoted stopwords were typed |
+| `arabic_tsquery(text, config = 'arabic')` | a query from what the user typed; `NULL` if only unquoted stopwords or punctuation were typed |
 | `arabic_prefix_tsquery(text, config = 'arabic')` | a prefix query for search-as-you-type; `NULL` if nothing is left |
 
 All functions are `IMMUTABLE`, `STRICT` and `PARALLEL SAFE`, so they can be used in indexes.
