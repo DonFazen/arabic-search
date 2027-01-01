@@ -96,6 +96,20 @@ for pat, rep in CONTEXT:
     inner = "pg_catalog.regexp_replace(" + inner + ", " + sql_u(pat) + ", " + sql_u(rep) + ", 'g')"
 sql_core = inner
 sql_strip = sql_u("".join(STRIP))
+# Where a digit and an Arabic letter touch, in text that is already normalized.
+NUMBER_EDGE = "(?<=[0-9])(?=[ء-ي])|(?<=[ء-ي])(?=[0-9])"
+
+
+def sql_split_numbers(text: str) -> str:
+    """SQL that puts a space between a number and the Arabic word stuck to it."""
+    return "pg_catalog.regexp_replace(" + text + ", " + sql_u(NUMBER_EDGE) + ", ' ', 'g')"
+
+
+# In a query, a word with a minus gets a comma instead of a space. Postgres then
+# reads the parts as one phrase, so the minus leaves out all of it.
+sql_minus_edge = sql_u("(?<=(^| )-[^ ]*)(" + NUMBER_EDGE + ")")
+sql_query_text = sql_split_numbers(
+    "pg_catalog.regexp_replace(arabic_normalize(query), " + sql_minus_edge + ", ',', 'g')")
 sql_stop = "ARRAY[" + ", ".join(sql_u(w) for w in STOPWORDS) + "]::text[]"
 
 SQL = f"""-- arabic-search {VERSION}
@@ -162,12 +176,13 @@ $fn$;
 -- 4. arabic_tsvector(text [, config]): what you index for full-text search.
 --    Default config is Postgres's built-in 'arabic' stemmer; pass 'simple'
 --    for mixed Arabic/English text without stemming.
+--    A number stuck to an Arabic word is split from it: 1500جنيه is two words.
 CREATE OR REPLACE FUNCTION arabic_tsvector(doc text, config regconfig DEFAULT 'pg_catalog.arabic')
 RETURNS tsvector
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 SET search_path FROM CURRENT
 AS $fn$
-  SELECT pg_catalog.to_tsvector(config, arabic_normalize(doc))
+  SELECT pg_catalog.to_tsvector(config, {sql_split_numbers('arabic_normalize(doc)')})
 $fn$;
 
 -- 5. arabic_tsquery(text [, config]): turns what a user typed into a query.
@@ -185,7 +200,7 @@ AS $fn$
     SELECT w, n,
            pg_catalog.sum(pg_catalog.length(w) - pg_catalog.length(pg_catalog.replace(w, '"', '')))
              OVER (ORDER BY n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS earlier_quotes
-    FROM pg_catalog.unnest(pg_catalog.string_to_array(arabic_normalize(query), ' '))
+    FROM pg_catalog.unnest(pg_catalog.string_to_array({sql_query_text}, ' '))
          WITH ORDINALITY AS t(w, n)
     WHERE w <> ''
   ), typed AS (
@@ -262,7 +277,7 @@ AS $fn$
            pg_catalog.regexp_replace(w, {sql_u('^(و|ف|ب|ك)?(ال|لل)')}, '') AS bare
     FROM (
       SELECT pg_catalog.regexp_replace(w, '[!-/:-@\\[-`{{-~]', '', 'g') AS w, n
-      FROM pg_catalog.unnest(arabic_search_terms(query)) WITH ORDINALITY AS t(w, n)
+      FROM pg_catalog.unnest(arabic_search_terms({sql_split_numbers('arabic_normalize(query)')})) WITH ORDINALITY AS t(w, n)
     ) a
     WHERE w <> ''
   ) s
