@@ -195,7 +195,7 @@ INSERT INTO arabic_search_plurals VALUES ('دكان', 'دكاكين');
 | `arabic_strip_tashkeel(text)` | النص بعد حذف الحركات والتطويل فقط؛ الحروف كما هي |
 | `arabic_search_terms(text)` | كلمات الاستعلام الموحّدة من غير كلمات الوقف |
 | `arabic_tsvector(text, config = 'arabic')` | ما تُنشئ عليه الفهرس |
-| `arabic_tsquery(text, config = 'arabic')` | استعلام مما كتبه المستخدم؛ و`NULL` إن لم يكتب إلا كلمات وقف غير مقتبسة |
+| `arabic_tsquery(text, config = 'arabic')` | استعلام مما كتبه المستخدم؛ و`NULL` إن لم يكتب إلا كلمات وقف غير مقتبسة أو علامات ترقيم |
 | `arabic_prefix_tsquery(text, config = 'arabic')` | استعلام بادئة للبحث أثناء الكتابة؛ و`NULL` إن لم يتبقَّ شيء |
 
 كل الدوال `IMMUTABLE` و`STRICT` و`PARALLEL SAFE`، فتصلح للاستخدام في الفهارس.

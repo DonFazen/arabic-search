@@ -249,6 +249,7 @@ AS $fn$
             LEFT JOIN stems s ON s.lexeme = t.m[1]),
            q)
   FROM base
+  WHERE pg_catalog.numnode(q) > 0
 $fn$;
 
 -- 6. arabic_prefix_tsquery(text [, config]): for search-as-you-type. Every
