@@ -211,5 +211,30 @@ SELECT pg_temp.expect('prefix: the word behind the number', arabic_prefix_tsquer
 SELECT pg_temp.expect('Latin letters stay with their number', arabic_tsquery('abc123'), '{115}');
 SELECT pg_temp.expect('123 does not find ABC123', arabic_tsquery('123'), '{}');
 
+-- While someone types, punctuation splits words and doesn't glue them together.
+INSERT INTO places VALUES
+  (120, 'شاشة 12.5 بوصة'),
+  (121, 'شقة/مكتب للايجار'),
+  (122, 'كابل wi-fi'),
+  (123, 'لقاح covid-19'),
+  (124, 'تليفون ٠١٠-١٢٣٤٥٦٧'),
+  (125, 'شاشة 125 بوصة');
+SELECT pg_temp.expect('prefix: 12.5 is one number', arabic_prefix_tsquery('12.5'), '{120}');
+SELECT pg_temp.expect('prefix: 12. while 12.5 is being typed', arabic_prefix_tsquery('شاشة 12.'), '{120,125}');
+SELECT pg_temp.expect('prefix: a slash splits two words', arabic_prefix_tsquery('شقة/مكتب'), '{121}');
+SELECT pg_temp.expect('prefix: a slash splits while the second word is typed', arabic_prefix_tsquery('شقة/مك'), '{121}');
+SELECT pg_temp.expect('prefix: a dot splits two words', arabic_prefix_tsquery('شقة.مكتب'), '{121}');
+SELECT pg_temp.expect('prefix: a dot after a number', arabic_prefix_tsquery('125.شاشة'), '{125}');
+SELECT pg_temp.expect('prefix: a dot before a number', arabic_prefix_tsquery('بوصة.125'), '{125}');
+SELECT pg_temp.expect('prefix: a stopword before a slash is ignored', arabic_prefix_tsquery('في/شقة مكتب', 'simple'), '{121}');
+SELECT pg_temp.expect('prefix: a hyphen splits two words', arabic_prefix_tsquery('wi-fi'), '{122}');
+SELECT pg_temp.expect('prefix: a hyphen before a number', arabic_prefix_tsquery('covid-1'), '{123}');
+SELECT pg_temp.expect('prefix: a hyphen inside a phone number', arabic_prefix_tsquery('010-123'), '{124}');
+SELECT pg_temp.expect('prefix: a hyphen finds the number without one', arabic_prefix_tsquery('شاشة-125'), '{125}');
+SELECT pg_temp.expect('prefix: brackets and marks around words', arabic_prefix_tsquery('(شاشة)، "بوصة"!'), '{120,125}');
+DO $$ BEGIN
+  IF arabic_prefix_tsquery('- . / !') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-punctuation prefix query should be NULL'; END IF;
+END $$;
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'
