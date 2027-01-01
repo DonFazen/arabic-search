@@ -175,6 +175,14 @@
       "why": "Arabic-style and curly quote marks -> plain double quote"
     },
     {
+      "to": "0027",
+      "from": [
+        "2018",
+        "2019"
+      ],
+      "why": "curly single quotes -> plain apostrophe"
+    },
+    {
       "to": "0641",
       "from": [
         "06A4"

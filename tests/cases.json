@@ -2,6 +2,16 @@
   "_comment": "Shared test cases. The SQL, JavaScript and Python tests all run these and must give identical results.",
   "normalize": [
     [
+      "Levi’s",
+      "levi's",
+      "curly apostrophe -> plain apostrophe"
+    ],
+    [
+      "‘quoted’",
+      "'quoted'",
+      "curly single quotes -> plain apostrophes"
+    ],
+    [
       "أحمد",
       "احمد",
       "alef with hamza above"
