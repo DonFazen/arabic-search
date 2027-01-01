@@ -152,6 +152,36 @@
       "Eastern Arabic (Persian) digits"
     ],
     [
+      "١٬٢٥٠",
+      "1250",
+      "Arabic thousands separator between digits"
+    ],
+    [
+      "۱۲٬۳۴۵٬۶۷۸٫۵۰",
+      "12345678.50",
+      "two thousands separators in Persian digits, with a decimal separator"
+    ],
+    [
+      "السعر 1٬2٬3",
+      "السعر 123",
+      "a digit on both sides of each separator"
+    ],
+    [
+      "٬٢٥٠ و ٢٥٠٬ و أ٬٢٥٠ و ٢٥٠٬ب و ١٬ ٢",
+      ",250 و 250, و ا,250 و 250,ب و 1, 2",
+      "Arabic thousands separator that is not between digits -> comma"
+    ],
+    [
+      "1,250 و ١،٢٥٠ و ۱٬۲۵۰,۰۰۰ و 1,250,000.50",
+      "1250 و 1250 و 1250000 و 1250000.50",
+      "a comma before exactly three digits is a thousands separator"
+    ],
+    [
+      "12,5 و ١٢،٥ و 1,2500 و ,250 و أ,250 و 1, 250 و 1,2,3",
+      "12,5 و 12,5 و 1,2500 و ,250 و ا,250 و 1, 250 و 1,2,3",
+      "any other comma stays"
+    ],
+    [
       "١٢٫٥٪",
       "12.5%",
       "Arabic decimal separator and percent"
