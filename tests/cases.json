@@ -455,6 +455,26 @@
       "يعبدالله",
       "يعبدالله",
       "عبد inside a verb is untouched"
+    ],
+    [
+      "\"عبدالله\"",
+      "\"عبد الله\"",
+      "joined name right after a double quote splits, so a quoted search finds عبد الله"
+    ],
+    [
+      "-عبدالرحمن",
+      "-عبد الرحمن",
+      "joined name right after a minus splits, so excluding it leaves out عبد الرحمن"
+    ],
+    [
+      "\"معبدالشمس\"",
+      "\"معبدالشمس\"",
+      "quoted guard: عبد inside another word stays one word even after a double quote"
+    ],
+    [
+      "-معبدالشمس",
+      "-معبدالشمس",
+      "minus guard: عبد inside another word stays one word even after a minus"
     ]
   ],
   "strip_tashkeel": [
