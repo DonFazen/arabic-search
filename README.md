@@ -23,6 +23,7 @@ Postgres ships an `arabic` text search configuration. Tested on PostgreSQL 16, c
 | `مستشفى` / `مستشفي`, `القرآن` / `القران`, `ٱلرحمن` / `الرحمن` | no match | matches |
 | `مسؤول` / `مسئول`, `شؤون` / `شئون`, `شيء` / `شئ` | no match | matches |
 | Persian `ک` `ی` and digits `۱۲۳`, decimal `١٢٫٥` / `12.5` | no match | matches |
+| a number stuck to a word: `١٥٠٠جنيه` / `1500`, `ايفون15` / `ايفون 15` | no match | matches |
 | a zero-width non-joiner inside a word | no match | matches |
 | `مطاعم في القاهرة` typed, stored text has no `في` | no match | matches |
 | quoted phrase `"مدرسة في القاهرة"` | matches | matches |

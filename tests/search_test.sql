@@ -191,5 +191,25 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  prefix: simple config keeps the first letter';
 END $$;
 
+-- A number stuck to an Arabic word is split from it, in the data and in the query.
+INSERT INTO places VALUES
+  (110, 'السعر ١٥٠٠جنيه'),
+  (111, 'السعر ١٥٠٠ جنيه'),
+  (112, 'السعر ٩٠٠ جنيه'),
+  (113, 'شقة ١٢٠ متر'),
+  (114, 'ايفون١٥ مستعمل'),
+  (115, 'قطعة ABC123');
+SELECT pg_temp.expect('1500 finds 1500جنيه', arabic_tsquery('1500'), '{110,111}');
+SELECT pg_temp.expect('the word stuck to the number is found too', arabic_tsquery('جنيه'), '{110,111,112}');
+SELECT pg_temp.expect('120متر finds 120 متر', arabic_tsquery('شقة 120متر'), '{113}');
+SELECT pg_temp.expect('ايفون 15 finds ايفون15', arabic_tsquery('ايفون 15'), '{114}');
+SELECT pg_temp.expect('a stuck number inside a phrase', arabic_tsquery('"السعر 1500جنيه"'), '{110,111}');
+SELECT pg_temp.expect('minus leaves out the number and its word together', arabic_tsquery('السعر -1500جنيه'), '{104,112}');
+SELECT pg_temp.expect('minus with the word first', arabic_tsquery('مستعمل -ايفون15'), '{}');
+SELECT pg_temp.expect('prefix: 1500جن finds 1500جنيه', arabic_prefix_tsquery('1500جن'), '{110,111}');
+SELECT pg_temp.expect('prefix: the word behind the number', arabic_prefix_tsquery('السعر جني'), '{110,111,112}');
+SELECT pg_temp.expect('Latin letters stay with their number', arabic_tsquery('abc123'), '{115}');
+SELECT pg_temp.expect('123 does not find ABC123', arabic_tsquery('123'), '{}');
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

@@ -62,12 +62,13 @@ $fn$;
 -- 4. arabic_tsvector(text [, config]): what you index for full-text search.
 --    Default config is Postgres's built-in 'arabic' stemmer; pass 'simple'
 --    for mixed Arabic/English text without stemming.
+--    A number stuck to an Arabic word is split from it: 1500جنيه is two words.
 CREATE OR REPLACE FUNCTION arabic_tsvector(doc text, config regconfig DEFAULT 'pg_catalog.arabic')
 RETURNS tsvector
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 SET search_path FROM CURRENT
 AS $fn$
-  SELECT pg_catalog.to_tsvector(config, arabic_normalize(doc))
+  SELECT pg_catalog.to_tsvector(config, pg_catalog.regexp_replace(arabic_normalize(doc), U&'\0028\003F\003C\003D\005B0\002D9\005D\0029\0028\003F\003D\005B\0621\002D\064A\005D\0029\007C\0028\003F\003C\003D\005B\0621\002D\064A\005D\0029\0028\003F\003D\005B0\002D9\005D\0029', ' ', 'g'))
 $fn$;
 
 -- 5. arabic_tsquery(text [, config]): turns what a user typed into a query.
@@ -85,7 +86,7 @@ AS $fn$
     SELECT w, n,
            pg_catalog.sum(pg_catalog.length(w) - pg_catalog.length(pg_catalog.replace(w, '"', '')))
              OVER (ORDER BY n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS earlier_quotes
-    FROM pg_catalog.unnest(pg_catalog.string_to_array(arabic_normalize(query), ' '))
+    FROM pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.regexp_replace(pg_catalog.regexp_replace(arabic_normalize(query), U&'\0028\003F\003C\003D\0028\005E\007C \0029\002D\005B\005E \005D\002A\0029\0028\0028\003F\003C\003D\005B0\002D9\005D\0029\0028\003F\003D\005B\0621\002D\064A\005D\0029\007C\0028\003F\003C\003D\005B\0621\002D\064A\005D\0029\0028\003F\003D\005B0\002D9\005D\0029\0029', ',', 'g'), U&'\0028\003F\003C\003D\005B0\002D9\005D\0029\0028\003F\003D\005B\0621\002D\064A\005D\0029\007C\0028\003F\003C\003D\005B\0621\002D\064A\005D\0029\0028\003F\003D\005B0\002D9\005D\0029', ' ', 'g'), ' '))
          WITH ORDINALITY AS t(w, n)
     WHERE w <> ''
   ), typed AS (
@@ -162,7 +163,7 @@ AS $fn$
            pg_catalog.regexp_replace(w, U&'\005E\0028\0648\007C\0641\007C\0628\007C\0643\0029\003F\0028\0627\0644\007C\0644\0644\0029', '') AS bare
     FROM (
       SELECT pg_catalog.regexp_replace(w, '[!-/:-@\[-`{-~]', '', 'g') AS w, n
-      FROM pg_catalog.unnest(arabic_search_terms(query)) WITH ORDINALITY AS t(w, n)
+      FROM pg_catalog.unnest(arabic_search_terms(pg_catalog.regexp_replace(arabic_normalize(query), U&'\0028\003F\003C\003D\005B0\002D9\005D\0029\0028\003F\003D\005B\0621\002D\064A\005D\0029\007C\0028\003F\003C\003D\005B\0621\002D\064A\005D\0029\0028\003F\003D\005B0\002D9\005D\0029', ' ', 'g'))) WITH ORDINALITY AS t(w, n)
     ) a
     WHERE w <> ''
   ) s
