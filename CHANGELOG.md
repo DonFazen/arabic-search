@@ -9,7 +9,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - If your text has `ىء` or `یء` (as in `شىء`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for those words miss rows. If your text doesn't have them, there is nothing to rebuild.
 - If your text comes from PDFs, it may have isolated tashkeel forms (`U+FC5E` to `U+FC63`, `U+FE70` to `U+FE7E`). Rebuild the same indexes and refresh the same columns for those too.
 - JavaScript and Python: if you saved normalized text that had `چ` or isolated tashkeel forms, normalize it again.
-- If your text has curly single quotes (`‘` or `’`), only indexes on `arabic_normalize` need rebuilding (`REINDEX INDEX your_index;`); full-text search is unaffected. JavaScript and Python: if you saved normalized text with curly single quotes, normalize it again.
+- If your text has curly single quotes (`‘` or `’`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, full-text and normalized searches for those words can miss rows. If your text doesn't have them, there is nothing to rebuild. JavaScript and Python: if you saved normalized text with curly single quotes, normalize it again.
 
 ### Added
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
