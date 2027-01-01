@@ -242,6 +242,14 @@ SELECT pg_temp.expect('prefix: a comma that is not a thousands separator', arabi
 SELECT pg_temp.expect('prefix: a comma between a word and a number', arabic_prefix_tsquery('سم,17'), '{130}');
 SELECT pg_temp.expect('prefix: a comma in the middle still splits', arabic_prefix_tsquery('1,25 السعر'), '{}');
 
+-- Honorific signs above a name (U+0610 to U+061A), as religious text writes them
+INSERT INTO places VALUES
+  (132, 'سيرة محمدؐ'),
+  (133, 'سيرة محمد');
+SELECT pg_temp.expect('a name with an honorific sign', arabic_tsquery('سيرة محمد'), '{132,133}');
+SELECT pg_temp.expect('a typed honorific sign', arabic_tsquery('سيرة محمدؐ'), '{132,133}');
+SELECT pg_temp.expect('prefix: a name with an honorific sign', arabic_prefix_tsquery('سيرة محم'), '{132,133}');
+
 -- While someone types, punctuation splits words and doesn't glue them together.
 INSERT INTO places VALUES
   (120, 'شاشة 12.5 بوصة'),

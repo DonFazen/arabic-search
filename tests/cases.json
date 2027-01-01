@@ -475,6 +475,26 @@
       "-معبدالشمس",
       "-معبدالشمس",
       "minus guard: عبد inside another word stays one word even after a minus"
+    ],
+    [
+      "محمدؐ و عيسىؑ و عمرؓ",
+      "محمد و عيسي و عمر",
+      "honorific signs written above a name are removed"
+    ],
+    [
+      "مؘؙؚؐؑؒؓؔؕؖؗح",
+      "مح",
+      "every sign from U+0610 to U+061A, between two letters"
+    ],
+    [
+      "شيؐء",
+      "شي",
+      "a sign before a final hamza does not hide it from the hamza rule"
+    ],
+    [
+      "ص، ع؛ ط؟",
+      "ص, ع; ط?",
+      "the punctuation next to the signs (U+060C, U+061B, U+061F) is not removed"
     ]
   ],
   "strip_tashkeel": [
@@ -497,6 +517,10 @@
     [
       "\u0627\u0653\u0645\u0627\u0644 \u0627\u0654\u062d\u0645\u062f",
       "آمال أحمد"
+    ],
+    [
+      "محمدؐ وأبو بكرؓ",
+      "محمد وأبو بكر"
     ]
   ],
   "search_terms": [
