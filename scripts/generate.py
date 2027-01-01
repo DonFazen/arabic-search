@@ -210,8 +210,8 @@ AS $fn$
     WHERE coalesce(earlier_quotes, 0) % 2 = 1
        OR pg_catalog.strpos(w, '"') > 0
        OR NOT (pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION)}) = ANY ({sql_stop}))
-HAVING pg_catalog.bool_or(pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION + '"-')}) <> '')
-), base AS (
+    HAVING pg_catalog.bool_or(pg_catalog.btrim(w, {sql_u(STOPWORD_EDGE_PUNCTUATION + '"-')}) <> '')
+  ), base AS (
     SELECT txt, pg_catalog.websearch_to_tsquery(config, txt) AS q FROM typed
   ),
   -- The stemmer often gives a word and the same word with "al" in front two
