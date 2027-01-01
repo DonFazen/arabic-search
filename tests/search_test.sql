@@ -51,6 +51,8 @@ SELECT pg_temp.expect('tatweel in the data', arabic_tsquery('كتاب'), '{9}');
 SELECT pg_temp.expect('phrase search', arabic_tsquery('"الطبخ المصري"'), '{9}');
 SELECT pg_temp.expect('OR search', arabic_tsquery('صيدليه or مكتبه'), '{4,6}');
 SELECT pg_temp.expect('exclude with minus', arabic_tsquery('مستشفي -التخصصي'), '{}');
+SELECT pg_temp.expect('exclude with spaced minus', arabic_tsquery('مستشفي - التخصصي'), '{}');
+SELECT pg_temp.expect('phrase with spaced quotes', arabic_tsquery('" مستشفي الامل "'), '{1}');
 SELECT pg_temp.expect('prefix: search as you type', arabic_prefix_tsquery('المدر'), '{2}');
 SELECT pg_temp.expect('prefix: article alone', arabic_prefix_tsquery('ال'), '{}');
 SELECT pg_temp.expect('prefix: article + one letter finds the pharmacy', arabic_prefix_tsquery('الص'), '{6}');
