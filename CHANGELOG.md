@@ -27,6 +27,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - A hamza after `ى`/`ی`/`ي` is no longer treated as final when the next letter is one the letter map folds (`ک`, `ہ`, `ھ`, `ٱ`-`ٳ`, `پ`, `چ`, `ڤ`, `ۀ`, `ە`): `شىءک` now normalizes like `شيءك` instead of dropping the hamza (#52).
 - A number stuck to an Arabic word is now searched as two words, so `1500` finds `السعر ١٥٠٠جنيه`, `120متر` finds `١٢٠ متر` and `ايفون 15` finds `ايفون15`. Latin letters stay with their number: `ABC123` is still one word (#51).
 - Search-as-you-type now finds `سيارات` from `سيار` and `فواتير` from `فوات` (#43). It tries dropping the first letter only if at least three Arabic letters remain, so `سعر` does not match `عرض`. Only the query changes; no additional index rebuild is needed.
+- Search-as-you-type now splits words at punctuation and no longer glues them together, so `12.5` finds `شاشة 12.5 بوصة`, `شقة/مكتب` finds `شقة/مكتب للايجار`, and `wi-fi`, `covid-19` and `010-1234567` find themselves (#67). Only the query changes; no index rebuild is needed.
 
 ## 0.6.0 (2026-12-29)
 

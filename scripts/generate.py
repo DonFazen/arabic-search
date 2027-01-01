@@ -110,6 +110,11 @@ def sql_split_numbers(text: str) -> str:
 sql_minus_edge = sql_u("(?<=(^| )-[^ ]*)(" + NUMBER_EDGE + ")")
 sql_query_text = sql_split_numbers(
     "pg_catalog.regexp_replace(arabic_normalize(query), " + sql_minus_edge + ", ',', 'g')")
+# While someone types, punctuation splits words, as it does in the stored text.
+# Postgres stores 12.5 as one word and the end of covid-19 as -19, so a dot
+# between two digits stays, and so does a minus in front of a digit.
+sql_prefix_text = "pg_catalog.replace(pg_catalog.regexp_replace(" + sql_split_numbers("arabic_normalize(query)") + \
+    r", '[!-,/:-@\[-`{-~]|-(?![0-9])|(?<![0-9])\.|\.(?![0-9])', ' ', 'g'), '-', ' -')"
 sql_stop = "ARRAY[" + ", ".join(sql_u(w) for w in STOPWORDS) + "]::text[]"
 
 SQL = f"""-- arabic-search {VERSION}
@@ -255,6 +260,7 @@ AS $fn$
   -- Each typed word w becomes (w:* | w-without-"al":* | "al"-and-w:*), because
   -- the stemmer drops the article from whole words but not from short fragments,
   -- and can give a word a different stem when it has the article.
+  -- A number with a minus in front is searched with and without it.
   SELECT pg_catalog.to_tsquery(config,
            pg_catalog.string_agg(
              '(' || pg_catalog.quote_literal(w) || ':* | '
@@ -274,12 +280,8 @@ AS $fn$
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,
-           pg_catalog.regexp_replace(w, {sql_u('^(و|ف|ب|ك)?(ال|لل)')}, '') AS bare
-    FROM (
-      SELECT pg_catalog.regexp_replace(w, '[!-/:-@\\[-`{{-~]', '', 'g') AS w, n
-      FROM pg_catalog.unnest(arabic_search_terms({sql_split_numbers('arabic_normalize(query)')})) WITH ORDINALITY AS t(w, n)
-    ) a
-    WHERE w <> ''
+           pg_catalog.regexp_replace(w, {sql_u('^(-|(و|ف|ب|ك)?(ال|لل))')}, '') AS bare
+    FROM pg_catalog.unnest(arabic_search_terms({sql_prefix_text})) WITH ORDINALITY AS t(w, n)
   ) s
   HAVING pg_catalog.count(*) > 0
 $fn$;
