@@ -393,9 +393,14 @@
       "why": "final hamza after yeh, alef maqsura or Farsi yeh: شيء = شئ = شىء = شیء, سيء = سيئ = سىء, بطيء = بطئ. Every letter the map folds (MAP_FROM) counts as a letter here too, so a hamza before ک, ہ and the other folded letters is not treated as final"
     },
     {
-      "pattern": "\\u0639\\u0628\\u062F(?=\\u0627\\u0644)",
+      "pattern": "^\\u0639\\u0628\\u062F(?=[\\u0627\\u0622\\u0623\\u0625\\u0671-\\u0673]\\u0644)",
       "replace": "\\u0639\\u0628\\u062F ",
-      "why": "names written joined or split find each other: عبدالرحمن = عبد الرحمن, عبدالله = عبد الله. Split, never join, so معبد الشمس stays two words"
+      "why": "names written joined or split find each other: عبدالرحمن = عبد الرحمن, عبدالله = عبد الله, and with a folded alef too: عبدٱلله = عبد الله. Only at a word start, so معبدالشمس and يعبدالله are untouched; split, never join, so معبد الشمس stays two words"
+    },
+    {
+      "pattern": "[ \\u0009\\u000A\\u000D]\\u0639\\u0628\\u062F(?=[\\u0627\\u0622\\u0623\\u0625\\u0671-\\u0673]\\u0644)",
+      "replace": " \\u0639\\u0628\\u062F ",
+      "why": "the same joined-name split after a space, tab or newline, so اسمه عبدالرحمن finds اسمه عبد الرحمن"
     }
   ],
   "_context_note": "Context rules run after tashkeel/tatweel/invisible marks are deleted and before the letter map. Patterns use only syntax that PostgreSQL, JavaScript and Python regexes share; \\uXXXX is expanded to the character by the generator."
