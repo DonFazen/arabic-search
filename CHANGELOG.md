@@ -16,6 +16,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - JavaScript and Python: if you saved normalized text that had `چ` or isolated tashkeel forms, normalize it again.
 - If your text has curly single quotes (`‘` or `’`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, full-text and normalized searches for those words can miss rows. If your text doesn't have them, there is nothing to rebuild. JavaScript and Python: if you saved normalized text with curly single quotes, normalize it again.
 - If your text has numbers with a thousands separator (`١٬٢٥٠`, `1,250` or `١،٢٥٠`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for those numbers miss rows. If your text doesn't have them, there is nothing to rebuild. JavaScript and Python: if you saved normalized text with such numbers, normalize it again.
+- If your text has honorific signs above names (`U+0610` to `U+061A`, as in `محمدؐ`), rebuild the indexes that use `arabic_tsvector` or `arabic_normalize` (`REINDEX INDEX your_index;`). If you store their result in a column, refresh it too (`UPDATE places SET name = name;` for a generated column). Until then, searches for those names miss rows. If your text doesn't have them, there is nothing to rebuild. JavaScript and Python: if you saved normalized text with these signs, normalize it again.
 
 ### Added
 - `چ` now matches `ج`, so `جينز` finds `چينز`.
@@ -35,6 +36,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Search-as-you-type now finds `سيارات` from `سيار` and `فواتير` from `فوات` (#43). It tries dropping the first letter only if at least three Arabic letters remain, so `سعر` does not match `عرض`. Only the query changes; no additional index rebuild is needed.
 - Search-as-you-type now splits words at punctuation and no longer glues them together, so `12.5` finds `شاشة 12.5 بوصة`, `شقة/مكتب` finds `شقة/مكتب للايجار`, and `wi-fi`, `covid-19` and `010-1234567` find themselves (#67). Only the query changes; no index rebuild is needed.
 - A number with a thousands separator is one word, so `1250`, `1,250`, `١،٢٥٠` and `١٬٢٥٠` all find each other. `٬` is removed between any two digits, and a comma (`,` or `،`) only before exactly three digits, so `12,5` stays as it is. A list without spaces such as `10,200` is read as one number (#15).
+- Honorific signs written above a name (`U+0610` to `U+061A`, as in `محمدؐ`) are removed like tashkeel, so `محمد` finds the name. `arabic_strip_tashkeel`, `stripTashkeel` and `strip_tashkeel` remove them too (#76).
 
 ## 0.6.0 (2026-12-29)
 
