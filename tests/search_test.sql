@@ -234,6 +234,9 @@ SELECT pg_temp.expect('a typed thousands separator', arabic_tsquery('١٬٢٥٠�
 SELECT pg_temp.expect('a part of a price is not a word', arabic_tsquery('250'), '{}');
 SELECT pg_temp.expect('prefix: a price while it is being typed', arabic_prefix_tsquery('السعر ١٬٢'), '{126,127,128,129}');
 SELECT pg_temp.expect('prefix: a price with a comma that is not complete yet', arabic_prefix_tsquery('السعر 1,25'), '{126,127,128,129}');
+INSERT INTO places VALUES (131, 'الرصيد -1,250');
+SELECT pg_temp.expect('prefix: a minus in front of a price that is not complete yet', arabic_prefix_tsquery('-1,25'), '{126,127,128,129,131}');
+DELETE FROM places WHERE id = 131;
 SELECT pg_temp.expect('prefix: after the comma', arabic_prefix_tsquery('السعر 1,'), '{110,111,126,127,128,129}');
 SELECT pg_temp.expect('prefix: a comma that is not a thousands separator', arabic_prefix_tsquery('17,5'), '{130}');
 SELECT pg_temp.expect('prefix: a comma between a word and a number', arabic_prefix_tsquery('سم,17'), '{130}');

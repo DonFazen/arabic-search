@@ -273,7 +273,8 @@ AS $fn$
                       CASE WHEN bare <> '' THEN bare ELSE w END)
                  || ':* | '
                  || pg_catalog.quote_literal(
-                      CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare ELSE w END)
+                      CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare
+                           ELSE pg_catalog.replace(w, ',', '') END)
                  || ':*'
                  || CASE WHEN bare = w
                            AND w ~ {sql_u('^[فبوكس][ء-ي]{3,}$')}
@@ -285,7 +286,7 @@ AS $fn$
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,
-           pg_catalog.regexp_replace(w, {sql_u('^(-|(و|ف|ب|ك)?(ال|لل))|,')}, '') AS bare
+           pg_catalog.regexp_replace(w, {sql_u('^(-|(و|ف|ب|ك)?(ال|لل))|,')}, '', 'g') AS bare
     FROM pg_catalog.unnest(arabic_search_terms({sql_prefix_text})) WITH ORDINALITY AS t(w, n)
   ) s
   HAVING pg_catalog.count(*) > 0

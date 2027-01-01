@@ -153,7 +153,8 @@ AS $fn$
                       CASE WHEN bare <> '' THEN bare ELSE w END)
                  || ':* | '
                  || pg_catalog.quote_literal(
-                      CASE WHEN bare ~ U&'\005E\005B\0621\002D\064A\005D\007B3\007D' THEN U&'\0627\0644' || bare ELSE w END)
+                      CASE WHEN bare ~ U&'\005E\005B\0621\002D\064A\005D\007B3\007D' THEN U&'\0627\0644' || bare
+                           ELSE pg_catalog.replace(w, ',', '') END)
                  || ':*'
                  || CASE WHEN bare = w
                            AND w ~ U&'\005E\005B\0641\0628\0648\0643\0633\005D\005B\0621\002D\064A\005D\007B3\002C\007D\0024'
@@ -165,7 +166,7 @@ AS $fn$
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,
-           pg_catalog.regexp_replace(w, U&'\005E\0028\002D\007C\0028\0648\007C\0641\007C\0628\007C\0643\0029\003F\0028\0627\0644\007C\0644\0644\0029\0029\007C\002C', '') AS bare
+           pg_catalog.regexp_replace(w, U&'\005E\0028\002D\007C\0028\0648\007C\0641\007C\0628\007C\0643\0029\003F\0028\0627\0644\007C\0644\0644\0029\0029\007C\002C', '', 'g') AS bare
     FROM pg_catalog.unnest(arabic_search_terms(pg_catalog.replace(pg_catalog.regexp_replace(pg_catalog.regexp_replace(arabic_normalize(query), U&'\0028\003F\003C\003D\005B0\002D9\005D\0029\0028\003F\003D\005B\0621\002D\064A\005D\0029\007C\0028\003F\003C\003D\005B\0621\002D\064A\005D\0029\0028\003F\003D\005B0\002D9\005D\0029', ' ', 'g'), '[!-+/:-@\[-`{-~]|(?<![0-9]),|,(?![0-9]{1,2}$)|-(?![0-9])|(?<![0-9])\.|\.(?![0-9])', ' ', 'g'), '-', ' -'))) WITH ORDINALITY AS t(w, n)
   ) s
   HAVING pg_catalog.count(*) > 0
