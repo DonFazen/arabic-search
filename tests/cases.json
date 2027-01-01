@@ -420,6 +420,61 @@
       "رئيس",
       "رييس",
       "yeh with hamza before yeh"
+    ],
+    [
+      "عبدالرحمن",
+      "عبد الرحمن",
+      "joined name splits after عبد before ال, so it finds عبد الرحمن"
+    ],
+    [
+      "عبدالله",
+      "عبد الله",
+      "joined name splits after عبد before ال, so it finds عبد الله"
+    ],
+    [
+      "معبد الشمس",
+      "معبد الشمس",
+      "split, never join: a temple stays two words"
+    ],
+    [
+      "عبدٱلله",
+      "عبد الله",
+      "joined name with a folded alef (ٱ) splits too, so it finds عبد الله"
+    ],
+    [
+      "اسمه عبدالرحمن",
+      "اسمه عبد الرحمن",
+      "joined name after a space splits, so it finds عبد الرحمن"
+    ],
+    [
+      "معبدالشمس",
+      "معبدالشمس",
+      "عبد inside another word is not a name prefix: معبدالشمس stays one word"
+    ],
+    [
+      "يعبدالله",
+      "يعبدالله",
+      "عبد inside a verb is untouched"
+    ],
+    [
+      "\"عبدالله\"",
+      "\"عبد الله\"",
+      "joined name right after a double quote splits, so a quoted search finds عبد الله"
+    ],
+    [
+      "-عبدالرحمن",
+      "-عبد الرحمن",
+      "joined name right after a minus splits, so excluding it leaves out عبد الرحمن"
+    ],
+    [
+      "\"معبدالشمس\"",
+      "\"معبدالشمس\"",
+      "quoted guard: عبد inside another word stays one word even after a double quote"
+    ],
+    [
+      "-معبدالشمس",
+      "-معبدالشمس",
+      "minus guard: عبد inside another word stays one word even after a minus"
     ]
   ],
   "strip_tashkeel": [

@@ -401,6 +401,11 @@
       "pattern": "([0-9\\u0660-\\u0669\\u06F0-\\u06F9])[,\\u060C](?=[0-9\\u0660-\\u0669\\u06F0-\\u06F9]{3}(?![0-9\\u0660-\\u0669\\u06F0-\\u06F9]))",
       "replace": "\\1",
       "why": "people also type a comma or an Arabic comma as the thousands separator: 1,250 = ١،٢٥٠ = 1250. Only with exactly three digits after it, so 12,5 and 2024,15 stay as they are"
+    },
+    {
+      "pattern": "(^|[ \\u0009\\u000A\\u000D\\u0022\\u002D])\\u0639\\u0628\\u062F(?=[\\u0627\\u0622\\u0623\\u0625\\u0671-\\u0673]\\u0644)",
+      "replace": "\\1\\u0639\\u0628\\u062F ",
+      "why": "names written joined or split find each other: عبدالرحمن = عبد الرحمن, عبدالله = عبد الله, and with a folded alef too: عبدٱلله = عبد الله. Only at a word start (start of text, after a space, tab or newline, or right after a double quote or a minus, so \"عبدالله\" and -عبدالرحمن split too), so معبدالشمس and يعبدالله are untouched; split, never join, so معبد الشمس stays two words"
     }
   ],
   "_context_note": "Context rules run after tashkeel/tatweel/invisible marks are deleted and before the letter map. Patterns use only syntax that PostgreSQL, JavaScript and Python regexes share, and no lookbehind, because Safari before 16.4 cannot read it. In replace, \\1 is what the first group matched (the generator writes $1 for JavaScript); \\uXXXX is expanded to the character by the generator."
