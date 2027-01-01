@@ -51,6 +51,8 @@ SELECT pg_temp.expect('tatweel in the data', arabic_tsquery('كتاب'), '{9}');
 SELECT pg_temp.expect('phrase search', arabic_tsquery('"الطبخ المصري"'), '{9}');
 SELECT pg_temp.expect('OR search', arabic_tsquery('صيدليه or مكتبه'), '{4,6}');
 SELECT pg_temp.expect('exclude with minus', arabic_tsquery('مستشفي -التخصصي'), '{}');
+SELECT pg_temp.expect('exclude with spaced minus', arabic_tsquery('مستشفي - التخصصي'), '{}');
+SELECT pg_temp.expect('phrase with spaced quotes', arabic_tsquery('" مستشفي الامل "'), '{1}');
 SELECT pg_temp.expect('prefix: search as you type', arabic_prefix_tsquery('المدر'), '{2}');
 SELECT pg_temp.expect('prefix: article alone', arabic_prefix_tsquery('ال'), '{}');
 SELECT pg_temp.expect('prefix: article + one letter finds the pharmacy', arabic_prefix_tsquery('الص'), '{6}');
@@ -60,6 +62,9 @@ SELECT pg_temp.expect('prefix: English', arabic_prefix_tsquery('ipho'), '{5}');
 
 DO $$ BEGIN
   IF arabic_tsquery('في من') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-stopwords query should be NULL'; END IF;
+  IF arabic_tsquery('"') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-quote query should be NULL'; END IF;
+  IF arabic_tsquery('""') IS NOT NULL THEN RAISE EXCEPTION 'FAIL quotes-only query should be NULL'; END IF;
+  IF arabic_tsquery('-') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-minus query should be NULL'; END IF;
   IF arabic_prefix_tsquery('في') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-stopwords prefix query should be NULL'; END IF;
   IF arabic_normalize(NULL) IS NOT NULL THEN RAISE EXCEPTION 'FAIL NULL in should give NULL out'; END IF;
   RAISE NOTICE 'ok  NULL handling';
