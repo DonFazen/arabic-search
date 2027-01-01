@@ -2,9 +2,29 @@
   "_comment": "Shared test cases. The SQL, JavaScript and Python tests all run these and must give identical results.",
   "normalize": [
     [
+      "Levi’s",
+      "levi's",
+      "curly apostrophe -> plain apostrophe"
+    ],
+    [
+      "‘quoted’",
+      "'quoted'",
+      "curly single quotes -> plain apostrophes"
+    ],
+    [
       "أحمد",
       "احمد",
       "alef with hamza above"
+    ],
+    [
+      "چينز رجالي",
+      "جينز رجالي",
+      "che -> jeem (Egyptian spelling of jeans)"
+    ],
+    [
+      "چاكيت جلد",
+      "جاكيت جلد",
+      "che -> jeem (Egyptian spelling of jacket)"
     ],
     [
       "ڤيديو",
@@ -95,6 +115,31 @@
       "ﷲ",
       "الله",
       "Allah ligature"
+    ],
+    [
+      "م\ufe76درسة",
+      "مدرسه",
+      "isolated fatha from a PDF does not split the word"
+    ],
+    [
+      "محم\ufc60د",
+      "محمد",
+      "isolated shadda with fatha from a PDF does not split the word"
+    ],
+    [
+      "مح\ufc5e\ufc5f\ufc60\ufc61\ufc62\ufc63\ufe70\ufe72\ufe74\ufe76\ufe78\ufe7a\ufe7c\ufe7eمد",
+      "محمد",
+      "every isolated tashkeel form is removed"
+    ],
+    [
+      "م\ufe77درسة",
+      "مدرسه",
+      "medial fatha is removed"
+    ],
+    [
+      "محمد \ufe76 علي",
+      "محمد علي",
+      "an isolated mark between two words keeps them apart"
     ],
     [
       "٠١٢٣٤٥٦٧٨٩",
@@ -242,6 +287,86 @@
       "same word, other spelling"
     ],
     [
+      "شىء",
+      "شي",
+      "final hamza after alef maqsura, as typed in Egypt"
+    ],
+    [
+      "شیء",
+      "شي",
+      "final hamza after Farsi yeh"
+    ],
+    [
+      "سىء",
+      "سي",
+      "final hamza after alef maqsura"
+    ],
+    [
+      "شىءک",
+      "شيءك",
+      "hamza before Farsi keheh is not final, like before Arabic kaf"
+    ],
+    [
+      "شیءک",
+      "شيءك",
+      "Farsi yeh before hamza, then Farsi keheh: hamza is not final"
+    ],
+    [
+      "شىءڪ",
+      "شيءك",
+      "hamza before swash kaf is not final"
+    ],
+    [
+      "شىءٱ",
+      "شيءا",
+      "hamza before alef wasla is not final"
+    ],
+    [
+      "شىءٲ",
+      "شيءا",
+      "hamza before alef with wavy hamza above is not final"
+    ],
+    [
+      "شىءٳ",
+      "شيءا",
+      "hamza before alef with wavy hamza below is not final"
+    ],
+    [
+      "شىءپ",
+      "شيءب",
+      "hamza before pe is not final"
+    ],
+    [
+      "شىءچ",
+      "شيءج",
+      "hamza before che is not final"
+    ],
+    [
+      "شىءڤ",
+      "شيءف",
+      "hamza before ve is not final"
+    ],
+    [
+      "شىءھ",
+      "شيءه",
+      "hamza before Urdu heh doachashmee is not final"
+    ],
+    [
+      "شىءۀ",
+      "شيءه",
+      "hamza before heh with yeh above is not final"
+    ],
+    [
+      "شىءہ",
+      "شيءه",
+      "hamza before Urdu heh is not final, like before Arabic hah"
+    ],
+    [
+      "شىءە",
+      "شيءه",
+      "hamza before ae is not final"
+    ],
+    [
       "شيءٌ",
       "شي",
       "final hamza with tanween"
@@ -283,6 +408,10 @@
     [
       "كتــــاب",
       "كتاب"
+    ],
+    [
+      "\u0627\u0653\u0645\u0627\u0644 \u0627\u0654\u062d\u0645\u062f",
+      "آمال أحمد"
     ]
   ],
   "search_terms": [
@@ -338,6 +467,51 @@
     [
       "شنو أفضل مطعم ديال المدينة دابا", ["افضل", "مطعم", "المدينه"]], ["شو أطيب مطعم تبع بيروت هلق", ["اطيب", "مطعم", "بيروت"]], ["وين أحسن مطعم الحين", ["احسن", "مطعم"]], ["في من إلى",
       []
+    ],
+    [
+      "أين مطعم سمك",
+      [
+        "مطعم",
+        "سمك"
+      ]
+    ],
+    [
+      "ازاي مطعم سمك",
+      [
+        "مطعم",
+        "سمك"
+      ]
+    ],
+    [
+      "بتوع المطاعم",
+      [
+        "المطاعم"
+      ]
+    ],
+    [
+      "آية الكرسي",
+      [
+        "ايه",
+        "الكرسي"
+      ]
+    ],
+    [
+      "إيه",
+      [
+        "ايه"
+      ]
+    ],
+    [
+      "امتى",
+      [
+        "امتي"
+      ]
+    ],
+    [
+      "أمتي",
+      [
+        "امتي"
+      ]
     ]
   ]
 }

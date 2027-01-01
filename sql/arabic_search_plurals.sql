@@ -163,7 +163,17 @@ INSERT INTO arabic_search_plurals (singular, plural) VALUES
   ('مطار', 'مطارات'),
   ('محطة', 'محطات'),
   ('طريق', 'طرق'),
-  ('جسر', 'جسور')
+  ('جسر', 'جسور'),
+  ('غرفة', 'غرفتين'),
+  ('شقة', 'شقتين'),
+  ('سنة', 'سنتين'),
+  ('شهر', 'شهرين'),
+  ('يوم', 'يومين'),
+  ('ساعة', 'ساعتين'),
+  ('محل', 'محلين'),
+  ('دور', 'دورين'),
+  ('باب', 'بابين'),
+  ('سيارة', 'سيارتين')
 ON CONFLICT DO NOTHING;
 
 -- After you update arabic_search.sql, run this file again: this line works the

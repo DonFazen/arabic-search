@@ -44,12 +44,15 @@ def unu(text: str) -> str:
 
 CONTEXT = [(unu(r["pattern"]), unu(r["replace"])) for r in RULES.get("context", [])]
 DELETE = STRIP + expand(RULES["delete"])
+# Deleted before NFKC, which would turn each of these into a space plus a mark.
+DELETE_BEFORE_NFKC = expand(RULES["isolated_tashkeel"])
 assert not set(MAP) & set(DELETE), "a character is both mapped and deleted"
 
 
 def py_normalize(text: str) -> str:
     """Reference implementation used only to normalize the stopword list."""
-    s = unicodedata.normalize("NFKC", text)
+    before = set(DELETE_BEFORE_NFKC)
+    s = unicodedata.normalize("NFKC", "".join(c for c in text if c not in before))
     dele = set(DELETE)
     s = "".join(c for c in s if c not in dele)
     for pat, rep in CONTEXT:
@@ -83,14 +86,30 @@ def sql_u(s: str) -> str:
 map_from = "".join(MAP.keys())
 map_to = "".join(MAP.values())
 sql_delete = sql_u("".join(DELETE))
+sql_delete_before = sql_u("".join(DELETE_BEFORE_NFKC))
 sql_from = sql_u(map_from)
 sql_to = sql_u(map_to)
 
-inner = "pg_catalog.translate(pg_catalog.normalize(input, 'NFKC'), " + sql_delete + ", '')"
+inner = "pg_catalog.translate(input, " + sql_delete_before + ", '')"
+inner = "pg_catalog.translate(pg_catalog.normalize(" + inner + ", 'NFKC'), " + sql_delete + ", '')"
 for pat, rep in CONTEXT:
     inner = "pg_catalog.regexp_replace(" + inner + ", " + sql_u(pat) + ", " + sql_u(rep) + ", 'g')"
 sql_core = inner
 sql_strip = sql_u("".join(STRIP))
+# Where a digit and an Arabic letter touch, in text that is already normalized.
+NUMBER_EDGE = "(?<=[0-9])(?=[ء-ي])|(?<=[ء-ي])(?=[0-9])"
+
+
+def sql_split_numbers(text: str) -> str:
+    """SQL that puts a space between a number and the Arabic word stuck to it."""
+    return "pg_catalog.regexp_replace(" + text + ", " + sql_u(NUMBER_EDGE) + ", ' ', 'g')"
+
+
+# In a query, a word with a minus gets a comma instead of a space. Postgres then
+# reads the parts as one phrase, so the minus leaves out all of it.
+sql_minus_edge = sql_u("(?<=(^| )-[^ ]*)(" + NUMBER_EDGE + ")")
+sql_query_text = sql_split_numbers(
+    "pg_catalog.regexp_replace(arabic_normalize(query), " + sql_minus_edge + ", ',', 'g')")
 sql_stop = "ARRAY[" + ", ".join(sql_u(w) for w in STOPWORDS) + "]::text[]"
 
 SQL = f"""-- arabic-search {VERSION}
@@ -129,12 +148,14 @@ AS $fn$
 $fn$;
 
 -- 2. arabic_strip_tashkeel(text): only removes harakat/Quranic marks and
---    tatweel. Letters are left as they are. Handy for display or light matching.
+--    tatweel. Letters are left as they are. NFC first, so a letter and the
+--    hamza mark stored after it (some file names from a Mac) stay one letter.
+--    Handy for display or light matching.
 CREATE OR REPLACE FUNCTION arabic_strip_tashkeel(input text)
 RETURNS text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 AS $fn$
-  SELECT pg_catalog.translate(input, {sql_strip}, '')
+  SELECT pg_catalog.translate(pg_catalog.normalize(input, 'NFC'), {sql_strip}, '')
 $fn$;
 
 -- 3. arabic_search_terms(text): normalized query words with common Arabic
@@ -155,12 +176,13 @@ $fn$;
 -- 4. arabic_tsvector(text [, config]): what you index for full-text search.
 --    Default config is Postgres's built-in 'arabic' stemmer; pass 'simple'
 --    for mixed Arabic/English text without stemming.
+--    A number stuck to an Arabic word is split from it: 1500جنيه is two words.
 CREATE OR REPLACE FUNCTION arabic_tsvector(doc text, config regconfig DEFAULT 'pg_catalog.arabic')
 RETURNS tsvector
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 SET search_path FROM CURRENT
 AS $fn$
-  SELECT pg_catalog.to_tsvector(config, arabic_normalize(doc))
+  SELECT pg_catalog.to_tsvector(config, {sql_split_numbers('arabic_normalize(doc)')})
 $fn$;
 
 -- 5. arabic_tsquery(text [, config]): turns what a user typed into a query.
@@ -179,7 +201,7 @@ AS $fn$
     SELECT w, n,
            pg_catalog.sum(pg_catalog.length(w) - pg_catalog.length(pg_catalog.replace(w, '"', '')))
              OVER (ORDER BY n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS earlier_quotes
-    FROM pg_catalog.unnest(pg_catalog.string_to_array(arabic_normalize(query), ' '))
+    FROM pg_catalog.unnest(pg_catalog.string_to_array({sql_query_text}, ' '))
          WITH ORDINALITY AS t(w, n)
     WHERE w <> ''
   ), typed AS (
@@ -243,14 +265,21 @@ AS $fn$
                  || ':* | '
                  || pg_catalog.quote_literal(
                       CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare ELSE w END)
-                 || ':*)',
+                 || ':*'
+                 || CASE WHEN bare = w
+                           AND w ~ {sql_u('^[فبوكس][ء-ي]{3,}$')}
+                           AND pg_catalog.to_tsvector(config, {sql_u('السياره')})
+                               <> pg_catalog.to_tsvector('pg_catalog.simple', {sql_u('السياره')})
+                         THEN ' | ' || pg_catalog.quote_literal(pg_catalog.substr(w, 2)) || ':*'
+                         ELSE '' END
+                 || ')',
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,
            pg_catalog.regexp_replace(w, {sql_u('^(و|ف|ب|ك)?(ال|لل)')}, '') AS bare
     FROM (
       SELECT pg_catalog.regexp_replace(w, '[!-/:-@\\[-`{{-~]', '', 'g') AS w, n
-      FROM pg_catalog.unnest(arabic_search_terms(query)) WITH ORDINALITY AS t(w, n)
+      FROM pg_catalog.unnest(arabic_search_terms({sql_split_numbers('arabic_normalize(query)')})) WITH ORDINALITY AS t(w, n)
     ) a
     WHERE w <> ''
   ) s
@@ -411,6 +440,7 @@ ts = [
     f'export const RULES_VERSION = "{VERSION}";',
     f"export const MAP_FROM = {js_str(map_from)};",
     f"export const MAP_TO = {js_str(map_to)};",
+    f"export const DELETE_BEFORE_NFKC = {js_str(''.join(DELETE_BEFORE_NFKC))};",
     f"export const DELETE_CHARS = {js_str(''.join(DELETE))};",
     f"export const STRIP_CHARS = {js_str(''.join(STRIP))};",
     f"export const STOPWORD_EDGE_PUNCTUATION = {js_str(STOPWORD_EDGE_PUNCTUATION)};",
@@ -431,6 +461,7 @@ py = [
     f'RULES_VERSION = "{VERSION}"',
     f"MAP_FROM = {py_str(map_from)}",
     f"MAP_TO = {py_str(map_to)}",
+    f"DELETE_BEFORE_NFKC = {py_str(''.join(DELETE_BEFORE_NFKC))}",
     f"DELETE_CHARS = {py_str(''.join(DELETE))}",
     f"STRIP_CHARS = {py_str(''.join(STRIP))}",
     f"STOPWORD_EDGE_PUNCTUATION = {py_str(STOPWORD_EDGE_PUNCTUATION)}",

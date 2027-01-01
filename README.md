@@ -23,6 +23,7 @@ Postgres ships an `arabic` text search configuration. Tested on PostgreSQL 16, c
 | `مستشفى` / `مستشفي`, `القرآن` / `القران`, `ٱلرحمن` / `الرحمن` | no match | matches |
 | `مسؤول` / `مسئول`, `شؤون` / `شئون`, `شيء` / `شئ` | no match | matches |
 | Persian `ک` `ی` and digits `۱۲۳`, decimal `١٢٫٥` / `12.5` | no match | matches |
+| a number stuck to a word: `١٥٠٠جنيه` / `1500`, `ايفون15` / `ايفون 15` | no match | matches |
 | a zero-width non-joiner inside a word | no match | matches |
 | `مطاعم في القاهرة` typed, stored text has no `في` | no match | matches |
 | quoted phrase `"مدرسة في القاهرة"` | matches | matches |
@@ -45,7 +46,7 @@ Plain `LIKE '%…%'` matched only identical text and the two rows with `ال`, a
 | `، ؛ ؟ ٪ ٫ « »` | `, ; ? % . " "` | Arabic punctuation |
 | `ک ی` | `ك ي` | Persian keheh and yeh |
 | `ھ ہ` | `ه` | Urdu forms of heh, so `زهرة` finds `زھرة` |
-| `ڤ پ` | `ف ب` | letters for foreign v and p sounds, so `فيديو` finds `ڤيديو` |
+| `ڤ پ چ` | `ف ب ج` | letters for foreign v, p and j sounds, so `فيديو` finds `ڤيديو` and `جينز` finds `چينز` |
 | invisible marks, extra spaces | removed / one space | zero-width and direction marks, tabs, newlines |
 | `iPhone` | `iphone` | ASCII letters lower-cased |
 
@@ -78,6 +79,37 @@ ORDER BY ts_rank(arabic_tsvector(name), arabic_tsquery('مستشفي الامل'
 
 `arabic_tsquery` understands web-search syntax (`"exact phrase"`, `or`, `-exclude`) and drops common Arabic stopwords, including Egyptian, Levantine, Gulf and Moroccan ones, only outside quoted phrases, so `مطاعم في القاهرة` doesn't require the word `في`. It uses Postgres's built-in `arabic` stemmer. For mixed Arabic and English text without stemming, pass `'simple'` as the second argument to both `arabic_tsvector` and `arabic_tsquery`.
 
+### From Node.js and Python
+
+Pass the user's text as a query parameter instead of building SQL with string concatenation. With `pg` in Node.js:
+
+```js
+import pg from "pg";
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const q = "مستشفي الامل";
+const { rows } = await pool.query(
+  "SELECT id, name FROM places WHERE arabic_tsvector(name) @@ arabic_tsquery($1)",
+  [q],
+);
+```
+
+With `psycopg` in Python:
+
+```python
+import psycopg
+
+q = "مستشفي الامل"
+with psycopg.connect("dbname=yourdb") as conn:
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, name FROM places WHERE arabic_tsvector(name) @@ arabic_tsquery(%s)",
+            (q,),
+        )
+        print(cur.fetchall())
+```
+
+Both return row 1 (`مستشفى الأمل التخصصي`) from the `places` table used in the examples above.
+
 ### Search as you type
 
 ```sql
@@ -108,6 +140,22 @@ FROM terms,
 
 In a real table, replace the literal text with your column and the literal query with what the user typed, passed as a parameter (`arabic_tsquery($1)`). Escape each word before it goes into a web page, so stored text can't add its own HTML; only the `<b>` tags you add should reach the page.
 
+While someone is still typing, whole words are too strict: `arabic_tsquery` won't match `المدر` to `المدرسة`. Check each stored word against every typed word on its own instead — `arabic_search_terms` gives you the typed words (stopwords already gone) and `arabic_prefix_tsquery` matches the start of a word:
+
+```sql
+SELECT string_agg(
+         CASE WHEN EXISTS (
+                SELECT 1
+                FROM unnest(arabic_search_terms('المدر الجد')) AS typed(term)
+                WHERE arabic_tsvector(w.word) @@ arabic_prefix_tsquery(typed.term))
+              THEN '<b>' || w.word || '</b>'
+              ELSE w.word END,
+         ' ' ORDER BY w.n) AS highlighted
+FROM regexp_split_to_table('المدرسة الابتدائية الجديدة', '\s+')
+       WITH ORDINALITY AS w(word, n);
+-- <b>المدرسة</b> الابتدائية <b>الجديدة</b>
+```
+
 ### Typos (optional, needs the free `pg_trgm` extension)
 
 ```sql
@@ -125,10 +173,45 @@ Keep the `WHERE ... %` line. It lets Postgres use the index; with only `ORDER BY
 ### Simple matching without full-text search
 
 ```sql
-SELECT * FROM products WHERE arabic_normalize(title) LIKE '%' || arabic_normalize($1) || '%';
+SELECT *
+FROM products
+WHERE arabic_normalize(title) LIKE '%'
+      || replace(replace(replace(arabic_normalize($1), '\', '\\'), '%', '\%'), '_', '\_')
+      || '%';
 ```
 
+This escapes `%`, `_`, and `\` in the search text so LIKE treats them as normal characters.
+
 This can use a trigram index like the one above (on `arabic_normalize(title)`) when the search text has 3 letters or more.
+
+### Search a title and a description together
+
+Use `coalesce` so a `NULL` description does not make the whole search text `NULL`. Give the title a higher weight with `setweight` so title matches rank above description matches, and store the combined vector in a generated column so the index matches the query:
+
+```sql
+CREATE TABLE items (id int, title text, body text);
+INSERT INTO items VALUES
+  (1, 'مستشفى الأمل', 'قسم أطفال'),
+  (2, 'مستشفى الأمل', NULL),
+  (3, 'عيادة', 'قسم أطفال في مستشفى الأمل');
+
+ALTER TABLE items ADD COLUMN search tsvector
+  GENERATED ALWAYS AS (
+    setweight(arabic_tsvector(coalesce(title, '')), 'A') ||
+    setweight(arabic_tsvector(coalesce(body, '')), 'B')
+  ) STORED;
+CREATE INDEX items_search_idx ON items USING gin (search);
+
+SELECT id, title
+FROM items
+WHERE search @@ arabic_tsquery('مستشفي الامل')
+ORDER BY ts_rank(search, arabic_tsquery('مستشفي الامل')) DESC;
+--  1 | مستشفى الأمل
+--  2 | مستشفى الأمل
+--  3 | عيادة
+```
+
+Both rows with `مستشفى الأمل` in the title are found, including row 2 whose description is `NULL`; row 3 matches through its description and ranks below the title matches.
 
 ### Speed: when the text is normalized
 
@@ -244,7 +327,7 @@ The plurals list is `rules/synonyms.csv`: one `singular,plural` pair per line, n
 Every language runs the same cases from [`tests/cases.json`](tests/cases.json), and `tests/search_test.sql` checks real searches end to end in Postgres, including that the index is used.
 
 ```bash
-bash scripts/test.sh "-h localhost -U postgres"   # needs psql, node 18+, python 3.9+
+python3 scripts/test.py "-h localhost -U postgres"   # needs psql, node 18+, python 3.9+
 ```
 
 ## Contributing

@@ -133,5 +133,88 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  simple config adds no stems';
 END $$;
 
+-- Alef maqsura and Farsi yeh before a final hamza: شىء, شیء and سىء.
+INSERT INTO places VALUES
+  (20, 'أي شىء'),
+  (21, 'شیء آخر'),
+  (22, 'عمل سىء');
+SELECT pg_temp.expect('شىء with alef maqsura finds شيء', arabic_tsquery('شيء'), '{20,21}');
+SELECT pg_temp.expect('سىء with alef maqsura finds سيء', arabic_tsquery('سيء'), '{22}');
+
+-- A hamza before a folded letter is not final: شىءک and شىءہ normalize like شيءك and شيءه.
+INSERT INTO places VALUES (27, 'شيءک'), (28, 'شيءہ');
+SELECT pg_temp.expect('hamza before Farsi keheh and Urdu heh is not final', arabic_tsquery('شيءك'), '{27,28}');
+
+-- Question words are skipped like the other stopwords.
+INSERT INTO places VALUES (23, 'مطعم سمك');
+SELECT pg_temp.expect('question word أين is skipped', arabic_tsquery('أين مطعم سمك'), '{23}');
+SELECT pg_temp.expect('question word ازاي is skipped', arabic_tsquery('ازاي مطعم سمك'), '{23}');
+
+-- An isolated tashkeel form (text from PDFs can have them) doesn't split the word.
+INSERT INTO places VALUES (24, U&'\0645\0639\0631\0636 \0633\064A\0651\0627\0631\0627\062A \0645\062D\0645\FC60\062F');
+SELECT pg_temp.expect('isolated shadda in the data', arabic_tsquery('معرض محمد'), '{24}');
+SELECT pg_temp.expect('isolated shadda in the query', arabic_tsquery(U&'\0645\0639\0631\0636 \0645\062D\0645\FC60\062F'), '{24}');
+
+-- إيه and امتى are not stopwords: they normalize to the same words as آية and أمتي.
+INSERT INTO places VALUES (25, 'آية الكرسي'), (26, 'أمتي');
+SELECT pg_temp.expect('آية الكرسي keeps its first word', arabic_tsquery('آية الكرسي'), '{25}');
+SELECT pg_temp.expect('إيه searches like آية', arabic_tsquery('إيه الكرسي'), '{25}');
+SELECT pg_temp.expect('امتى searches like أمتي', arabic_tsquery('امتى'), '{26}');
+INSERT INTO places VALUES
+  (100, 'فندق النيل'),
+  (101, 'نديم'),
+  (102, 'سيارات'),
+  (103, 'فواتير'),
+  (104, 'سعر'),
+  (105, 'عربية'),
+  (106, 'عرض'),
+  (107, 'فواتير النيل');
+
+SELECT pg_temp.expect('prefix: cars before the last letters', arabic_prefix_tsquery('سيار'), '{24,102}');
+SELECT pg_temp.expect('prefix: invoices before the last letters', arabic_prefix_tsquery('فوات'), '{103,107}');
+SELECT pg_temp.expect('prefix: added alternatives stay in the word group', arabic_prefix_tsquery('فوات النيل'), '{107}');
+SELECT pg_temp.expect('prefix: price keeps the first letter', arabic_prefix_tsquery('سعر'), '{104}');
+SELECT pg_temp.expect('prefix: short hotel fragment keeps only the existing article match', arabic_prefix_tsquery('فند'), '{18}');
+SELECT pg_temp.expect('prefix: complete hotel word still matches', arabic_prefix_tsquery('فندق'), '{18,100}');
+DO $$ BEGIN
+  IF arabic_tsvector('نديم') @@ arabic_prefix_tsquery('فن') THEN
+    RAISE EXCEPTION 'FAIL prefix: two letters must not be stripped';
+  END IF;
+  IF arabic_tsvector('الد') @@ arabic_prefix_tsquery('بال') OR
+     arabic_tsvector('الد') @@ arabic_prefix_tsquery('وال') OR
+     NOT (arabic_tsvector('بال') @@ arabic_prefix_tsquery('بال')) OR
+     NOT (arabic_tsvector('والد') @@ arabic_prefix_tsquery('وال')) THEN
+    RAISE EXCEPTION 'FAIL prefix: article handling must stay unchanged';
+  END IF;
+  IF arabic_tsvector('واتير', 'simple') @@ arabic_prefix_tsquery('فوات', 'simple') THEN
+    RAISE EXCEPTION 'FAIL prefix: simple config must not strip the first letter';
+  END IF;
+  IF NOT (arabic_tsvector('فواتير', 'simple') @@ arabic_prefix_tsquery('فوات', 'simple')) OR
+     NOT (arabic_tsvector('فندق', 'simple') @@ arabic_prefix_tsquery('فند', 'simple')) THEN
+    RAISE EXCEPTION 'FAIL prefix: simple config must preserve the literal prefix';
+  END IF;
+  RAISE NOTICE 'ok  prefix: simple config keeps the first letter';
+END $$;
+
+-- A number stuck to an Arabic word is split from it, in the data and in the query.
+INSERT INTO places VALUES
+  (110, 'السعر ١٥٠٠جنيه'),
+  (111, 'السعر ١٥٠٠ جنيه'),
+  (112, 'السعر ٩٠٠ جنيه'),
+  (113, 'شقة ١٢٠ متر'),
+  (114, 'ايفون١٥ مستعمل'),
+  (115, 'قطعة ABC123');
+SELECT pg_temp.expect('1500 finds 1500جنيه', arabic_tsquery('1500'), '{110,111}');
+SELECT pg_temp.expect('the word stuck to the number is found too', arabic_tsquery('جنيه'), '{110,111,112}');
+SELECT pg_temp.expect('120متر finds 120 متر', arabic_tsquery('شقة 120متر'), '{113}');
+SELECT pg_temp.expect('ايفون 15 finds ايفون15', arabic_tsquery('ايفون 15'), '{114}');
+SELECT pg_temp.expect('a stuck number inside a phrase', arabic_tsquery('"السعر 1500جنيه"'), '{110,111}');
+SELECT pg_temp.expect('minus leaves out the number and its word together', arabic_tsquery('السعر -1500جنيه'), '{104,112}');
+SELECT pg_temp.expect('minus with the word first', arabic_tsquery('مستعمل -ايفون15'), '{}');
+SELECT pg_temp.expect('prefix: 1500جن finds 1500جنيه', arabic_prefix_tsquery('1500جن'), '{110,111}');
+SELECT pg_temp.expect('prefix: the word behind the number', arabic_prefix_tsquery('السعر جني'), '{110,111,112}');
+SELECT pg_temp.expect('Latin letters stay with their number', arabic_tsquery('abc123'), '{115}');
+SELECT pg_temp.expect('123 does not find ABC123', arabic_tsquery('123'), '{}');
+
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'

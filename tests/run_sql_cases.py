@@ -3,7 +3,7 @@
 Usage: python3 -I tests/run_sql_cases.py "psql connection args..."
 Example: python3 -I tests/run_sql_cases.py "-h localhost -U postgres -d test"
 """
-import json, pathlib, shlex, subprocess, sys
+import json, os, pathlib, shlex, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 cases = json.loads((ROOT / "tests" / "cases.json").read_text(encoding="utf-8"))
@@ -15,11 +15,13 @@ def q(lit):
 
 
 def run(sql):
-    out = subprocess.run(["psql", *conn, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql],
-                         capture_output=True, text=True, encoding="utf-8")
+    # Through stdin, not -c: Windows breaks Arabic letters in psql's arguments.
+    out = subprocess.run(["psql", *conn, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-f", "-"],
+                         input=sql.encode("utf-8"), capture_output=True,
+                         env={**os.environ, "PGCLIENTENCODING": "UTF8"})
     if out.returncode:
-        sys.exit(out.stderr)
-    return out.stdout
+        sys.exit(out.stderr.decode("utf-8", "replace"))
+    return out.stdout.decode("utf-8")
 
 
 fails = total = 0

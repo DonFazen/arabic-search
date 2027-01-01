@@ -175,6 +175,14 @@
       "why": "Arabic-style and curly quote marks -> plain double quote"
     },
     {
+      "to": "0027",
+      "from": [
+        "2018",
+        "2019"
+      ],
+      "why": "curly single quotes -> plain apostrophe"
+    },
+    {
       "to": "0641",
       "from": [
         "06A4"
@@ -187,6 +195,13 @@
         "067E"
       ],
       "why": "پ (pe, used for foreign p sounds) -> ب"
+    },
+    {
+      "to": "062C",
+      "from": [
+        "0686"
+      ],
+      "why": "چ (che, used in Egypt for foreign j sounds) -> ج"
     }
   ],
   "tashkeel": [
@@ -219,6 +234,45 @@
       "08FF"
     ]
   ],
+  "isolated_tashkeel": [
+    [
+      "FC5E",
+      "FC63"
+    ],
+    [
+      "FE70",
+      "FE70"
+    ],
+    [
+      "FE72",
+      "FE72"
+    ],
+    [
+      "FE74",
+      "FE74"
+    ],
+    [
+      "FE76",
+      "FE76"
+    ],
+    [
+      "FE78",
+      "FE78"
+    ],
+    [
+      "FE7A",
+      "FE7A"
+    ],
+    [
+      "FE7C",
+      "FE7C"
+    ],
+    [
+      "FE7E",
+      "FE7E"
+    ]
+  ],
+  "_isolated_tashkeel_note": "Isolated presentation forms of tashkeel, which text copied from PDFs can contain. NFKC turns each one into a space plus the mark, which would split the word, so normalization deletes them before NFKC.",
   "tatweel": [
     [
       "0640",
@@ -297,6 +351,10 @@
     "بتاع",
     "بتاعة",
     "بتاعت",
+    "بتوع",
+    "بتاعي",
+    "بتاعك",
+    "بتاعنا",
     "ديال",
     "ديالي",
     "ديالك",
@@ -315,9 +373,14 @@
     "هلق",
     "مشان",
     "وين",
-    "فين"
+    "فين",
+    "أين",
+    "كيف",
+    "لماذا",
+    "ليه",
+    "ازاي"
   ],
-  "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali.",
+  "_stopwords_note": "Written as people type them; the generator normalizes and de-duplicates them. على is left out on purpose: it normalizes to علي, the name Ali. إيه and امتى are left out for the same reason: they normalize to ايه and امتي, the same words as آية and أمتي.",
   "context": [
     {
       "pattern": "[\\u0626\\u0621](?=\\u0648)",
@@ -325,9 +388,9 @@
       "why": "yeh-hamza or hamza before waw is written as waw-hamza: مسئول = مسؤول, شئون = شؤون, رءوف = رؤوف"
     },
     {
-      "pattern": "\\u064A[\\u0621\\u0626](?=[^\\u0621-\\u064A]|$)",
+      "pattern": "[\\u064A\\u0649\\u06CC][\\u0621\\u0626](?=[^\\u0621-\\u064A\\u0671-\\u0673\\u067E\\u0686\\u06A4\\u06A9\\u06AA\\u06BE\\u06C0\\u06C1\\u06CC\\u06D5]|$)",
       "replace": "\\u064A",
-      "why": "final hamza after yeh: شيء = شئ, سيء = سيئ, بطيء = بطئ"
+      "why": "final hamza after yeh, alef maqsura or Farsi yeh: شيء = شئ = شىء = شیء, سيء = سيئ = سىء, بطيء = بطئ. Every letter the map folds (MAP_FROM) counts as a letter here too, so a hamza before ک, ہ and the other folded letters is not treated as final"
     }
   ],
   "_context_note": "Context rules run after tashkeel/tatweel/invisible marks are deleted and before the letter map. Patterns use only syntax that PostgreSQL, JavaScript and Python regexes share; \\uXXXX is expanded to the character by the generator."

@@ -22,7 +22,23 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: bash scripts/test.sh "-h localhost -U postgres"
+      - run: python scripts/test.py "-h localhost -U postgres"
+  windows:
+    runs-on: windows-latest
+    env:
+      PGPASSWORD: root # the PostgreSQL that comes with the runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Start PostgreSQL
+        shell: pwsh
+        run: |
+          Get-Service postgresql-x64-* | Set-Service -StartupType Manual -PassThru | Start-Service
+          $env:PGBIN >> $env:GITHUB_PATH
+      - run: python scripts/test.py "-h localhost -U postgres"
   packages:
     runs-on: ubuntu-latest
     steps:
