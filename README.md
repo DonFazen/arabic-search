@@ -43,6 +43,7 @@ Plain `LIKE '%…%'` matched only identical text and the two rows with `ال`, a
 | `كتــــاب` | `كتاب` | tatweel removed |
 | `ﺍﻟﺴﻼﻡ` `ﻻ` `ﷲ` | `السلام` `لا` `الله` | PDF presentation forms and ligatures (Unicode NFKC) |
 | `٠١٢٣` `۰۱۲۳` | `0123` | Arabic-Indic and Persian digits |
+| `١٬٢٥٠` `١،٢٥٠` `1,250` | `1250` | thousands separators |
 | `، ؛ ؟ ٪ ٫ « »` | `, ; ? % . " "` | Arabic punctuation |
 | `ک ی` | `ك ي` | Persian keheh and yeh |
 | `ھ ہ` | `ه` | Urdu forms of heh, so `زهرة` finds `زھرة` |
