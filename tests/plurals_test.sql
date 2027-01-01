@@ -65,6 +65,7 @@ SELECT pg_temp.expect('arabic_tsquery itself is unchanged', arabic_tsquery('مط
 
 DO $$ BEGIN
   IF arabic_plural_tsquery('في') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only stopwords should give NULL'; END IF;
+  IF arabic_plural_tsquery('- . / !') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only punctuation should give NULL'; END IF;
   IF arabic_plural_tsquery('مطاعم')::text <> (SELECT arabic_plural_tsquery('مطاعم')::text) THEN RAISE EXCEPTION 'FAIL not stable'; END IF;
   IF arabic_plural_tsquery('مطاعم')::text LIKE U&'%\E000%' THEN RAISE EXCEPTION 'FAIL marker left in query'; END IF;
   RAISE NOTICE 'ok  NULL handling and no leftover markers';

@@ -110,6 +110,12 @@ def sql_split_numbers(text: str) -> str:
 sql_minus_edge = sql_u("(?<=(^| )-[^ ]*)(" + NUMBER_EDGE + ")")
 sql_query_text = sql_split_numbers(
     "pg_catalog.regexp_replace(arabic_normalize(query), " + sql_minus_edge + ", ',', 'g')")
+# While someone types, punctuation splits words, as it does in the stored text.
+# Postgres stores 12.5 as one word and the end of covid-19 as -19, so a dot
+# between two digits stays, and so does a minus in front of a digit. A comma
+# before the last one or two digits stays too: 1,25 can become 1,250.
+sql_prefix_text = "pg_catalog.replace(pg_catalog.regexp_replace(" + sql_split_numbers("arabic_normalize(query)") + \
+    r", '[!-+/:-@\[-`{-~]|(?<![0-9]),|,(?![0-9]{1,2}$)|-(?![0-9])|(?<![0-9])\.|\.(?![0-9])', ' ', 'g'), '-', ' -')"
 sql_stop = "ARRAY[" + ", ".join(sql_u(w) for w in STOPWORDS) + "]::text[]"
 
 SQL = f"""-- arabic-search {VERSION}
@@ -244,6 +250,7 @@ AS $fn$
             LEFT JOIN stems s ON s.lexeme = t.m[1]),
            q)
   FROM base
+  WHERE pg_catalog.numnode(q) > 0
 $fn$;
 
 -- 6. arabic_prefix_tsquery(text [, config]): for search-as-you-type. Every
@@ -257,6 +264,8 @@ AS $fn$
   -- Each typed word w becomes (w:* | w-without-"al":* | "al"-and-w:*), because
   -- the stemmer drops the article from whole words but not from short fragments,
   -- and can give a word a different stem when it has the article.
+  -- A number with a minus in front is searched with and without it. So is a
+  -- number with a comma that can still become a price, such as 1,25.
   SELECT pg_catalog.to_tsquery(config,
            pg_catalog.string_agg(
              '(' || pg_catalog.quote_literal(w) || ':* | '
@@ -264,7 +273,8 @@ AS $fn$
                       CASE WHEN bare <> '' THEN bare ELSE w END)
                  || ':* | '
                  || pg_catalog.quote_literal(
-                      CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare ELSE w END)
+                      CASE WHEN bare ~ {sql_u('^[ء-ي]{3}')} THEN {sql_u('ال')} || bare
+                           ELSE pg_catalog.replace(w, ',', '') END)
                  || ':*'
                  || CASE WHEN bare = w
                            AND w ~ {sql_u('^[فبوكس][ء-ي]{3,}$')}
@@ -276,12 +286,8 @@ AS $fn$
              ' & ' ORDER BY n))
   FROM (
     SELECT w, n,
-           pg_catalog.regexp_replace(w, {sql_u('^(و|ف|ب|ك)?(ال|لل)')}, '') AS bare
-    FROM (
-      SELECT pg_catalog.regexp_replace(w, '[!-/:-@\\[-`{{-~]', '', 'g') AS w, n
-      FROM pg_catalog.unnest(arabic_search_terms({sql_split_numbers('arabic_normalize(query)')})) WITH ORDINALITY AS t(w, n)
-    ) a
-    WHERE w <> ''
+           pg_catalog.regexp_replace(w, {sql_u('^(-|(و|ف|ب|ك)?(ال|لل))|,')}, '', 'g') AS bare
+    FROM pg_catalog.unnest(arabic_search_terms({sql_prefix_text})) WITH ORDINALITY AS t(w, n)
   ) s
   HAVING pg_catalog.count(*) > 0
 $fn$;
@@ -445,7 +451,7 @@ ts = [
     f"export const STRIP_CHARS = {js_str(''.join(STRIP))};",
     f"export const STOPWORD_EDGE_PUNCTUATION = {js_str(STOPWORD_EDGE_PUNCTUATION)};",
     "export const STOPWORDS: readonly string[] = [" + ", ".join(js_str(w) for w in STOPWORDS) + "];",
-    "export const CONTEXT: ReadonlyArray<readonly [string, string]> = [" + ", ".join("[" + js_str(p) + ", " + js_str(r) + "]" for p, r in CONTEXT) + "];",
+    "export const CONTEXT: ReadonlyArray<readonly [string, string]> = [" + ", ".join("[" + js_str(p) + ", " + js_str(r.replace("\\", "$")) + "]" for p, r in CONTEXT) + "];",
     "",
 ]
 (ROOT / "js" / "src" / "rules.generated.ts").write_text("\n".join(ts), encoding="utf-8")

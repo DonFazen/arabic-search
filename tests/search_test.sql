@@ -65,6 +65,10 @@ DO $$ BEGIN
   IF arabic_tsquery('"') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-quote query should be NULL'; END IF;
   IF arabic_tsquery('""') IS NOT NULL THEN RAISE EXCEPTION 'FAIL quotes-only query should be NULL'; END IF;
   IF arabic_tsquery('-') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-minus query should be NULL'; END IF;
+  IF arabic_tsquery('- . / !') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-punctuation query should be NULL'; END IF;
+  IF arabic_tsquery('/') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-slash query should be NULL'; END IF;
+  IF arabic_tsquery('–') IS NOT NULL THEN RAISE EXCEPTION 'FAIL lone-dash query should be NULL'; END IF;
+  IF arabic_tsquery('في /') IS NOT NULL THEN RAISE EXCEPTION 'FAIL stopword and punctuation query should be NULL'; END IF;
   IF arabic_prefix_tsquery('في') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-stopwords prefix query should be NULL'; END IF;
   IF arabic_normalize(NULL) IS NOT NULL THEN RAISE EXCEPTION 'FAIL NULL in should give NULL out'; END IF;
   RAISE NOTICE 'ok  NULL handling';
@@ -215,6 +219,53 @@ SELECT pg_temp.expect('prefix: 1500جن finds 1500جنيه', arabic_prefix_tsque
 SELECT pg_temp.expect('prefix: the word behind the number', arabic_prefix_tsquery('السعر جني'), '{110,111,112}');
 SELECT pg_temp.expect('Latin letters stay with their number', arabic_tsquery('abc123'), '{115}');
 SELECT pg_temp.expect('123 does not find ABC123', arabic_tsquery('123'), '{}');
+
+-- A price with a thousands separator is one number, however it is typed.
+INSERT INTO places VALUES
+  (126, 'السعر ١٬٢٥٠ جنيه'),
+  (127, 'السعر ١٬٢٥٠٬٠٠٠ جنيه'),
+  (128, 'السعر 1,250 جنيه'),
+  (129, 'السعر ١،٢٥٠ جنيه'),
+  (130, 'مقاس 17,5 سم');
+SELECT pg_temp.expect('1250 finds a price with a thousands separator', arabic_tsquery('1250'), '{126,128,129}');
+SELECT pg_temp.expect('a typed comma', arabic_tsquery('1,250'), '{126,128,129}');
+SELECT pg_temp.expect('a typed Arabic comma', arabic_tsquery('١،٢٥٠'), '{126,128,129}');
+SELECT pg_temp.expect('a typed thousands separator', arabic_tsquery('١٬٢٥٠٬٠٠٠'), '{127}');
+SELECT pg_temp.expect('a part of a price is not a word', arabic_tsquery('250'), '{}');
+SELECT pg_temp.expect('prefix: a price while it is being typed', arabic_prefix_tsquery('السعر ١٬٢'), '{126,127,128,129}');
+SELECT pg_temp.expect('prefix: a price with a comma that is not complete yet', arabic_prefix_tsquery('السعر 1,25'), '{126,127,128,129}');
+INSERT INTO places VALUES (131, 'الرصيد -1,250');
+SELECT pg_temp.expect('prefix: a minus in front of a price that is not complete yet', arabic_prefix_tsquery('-1,25'), '{126,127,128,129,131}');
+DELETE FROM places WHERE id = 131;
+SELECT pg_temp.expect('prefix: after the comma', arabic_prefix_tsquery('السعر 1,'), '{110,111,126,127,128,129}');
+SELECT pg_temp.expect('prefix: a comma that is not a thousands separator', arabic_prefix_tsquery('17,5'), '{130}');
+SELECT pg_temp.expect('prefix: a comma between a word and a number', arabic_prefix_tsquery('سم,17'), '{130}');
+SELECT pg_temp.expect('prefix: a comma in the middle still splits', arabic_prefix_tsquery('1,25 السعر'), '{}');
+
+-- While someone types, punctuation splits words and doesn't glue them together.
+INSERT INTO places VALUES
+  (120, 'شاشة 12.5 بوصة'),
+  (121, 'شقة/مكتب للايجار'),
+  (122, 'كابل wi-fi'),
+  (123, 'لقاح covid-19'),
+  (124, 'تليفون ٠١٠-١٢٣٤٥٦٧'),
+  (125, 'شاشة 125 بوصة');
+SELECT pg_temp.expect('prefix: 12.5 is one number', arabic_prefix_tsquery('12.5'), '{120}');
+SELECT pg_temp.expect('prefix: 12. while 12.5 is being typed', arabic_prefix_tsquery('شاشة 12.'), '{120,125}');
+SELECT pg_temp.expect('prefix: a slash splits two words', arabic_prefix_tsquery('شقة/مكتب'), '{121}');
+SELECT pg_temp.expect('prefix: a slash splits while the second word is typed', arabic_prefix_tsquery('شقة/مك'), '{121}');
+SELECT pg_temp.expect('prefix: a dot splits two words', arabic_prefix_tsquery('شقة.مكتب'), '{121}');
+SELECT pg_temp.expect('prefix: a dot after a number', arabic_prefix_tsquery('125.شاشة'), '{125}');
+SELECT pg_temp.expect('prefix: a dot before a number', arabic_prefix_tsquery('بوصة.125'), '{125}');
+SELECT pg_temp.expect('prefix: a stopword before a slash is ignored', arabic_prefix_tsquery('في/شقة مكتب', 'simple'), '{121}');
+SELECT pg_temp.expect('prefix: a hyphen splits two words', arabic_prefix_tsquery('wi-fi'), '{122}');
+SELECT pg_temp.expect('prefix: a hyphen before a number', arabic_prefix_tsquery('covid-1'), '{123}');
+SELECT pg_temp.expect('prefix: a hyphen inside a phone number', arabic_prefix_tsquery('010-123'), '{124}');
+SELECT pg_temp.expect('prefix: a hyphen finds the number without one', arabic_prefix_tsquery('شاشة-125'), '{125}');
+SELECT pg_temp.expect('prefix: brackets and marks around words', arabic_prefix_tsquery('(شاشة)، "بوصة"!'), '{120,125}');
+DO $$ BEGIN
+  IF arabic_prefix_tsquery('- . / !') IS NOT NULL THEN RAISE EXCEPTION 'FAIL only-punctuation prefix query should be NULL'; END IF;
+END $$;
 
 DROP TABLE places;
 \echo 'search_test.sql: all checks passed'
